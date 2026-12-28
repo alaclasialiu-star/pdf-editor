@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="./manifest.json" />
+    <title>繁體中文 PDF 編輯器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet" />
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- pdf-lib -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- Tesseract.js v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* 畫布與標註物件樣式 */
+        .annotation-item {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        .annotation-item.selected {
+            outline: 2px dashed #3b82f6;
+            outline-offset: 2px;
+        }
+        .resize-handle {
+            position: absolute;
+            right: -6px;
+            bottom: -6px;
+            width: 12px;
+            height: 12px;
+            background: #3b82f6;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: nwse-resize;
+            display: none;
+        }
+        .annotation-item.selected .resize-handle { display: block; }
+
+        /* 縮圖拖曳指示 */
+        .thumb-card.drag-over {
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+        }
+
+        /* OCR HTML 預覽表格樣式 */
+        #ocrHtmlPreview table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+        }
+        #ocrHtmlPreview th, #ocrHtmlPreview td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            text-align: left;
+            color: #0f172a;
+        }
+        #ocrHtmlPreview th {
+            background-color: #f1f5f9;
+            font-weight: 700;
+        }
+
+        /* ===== 統一淺色系主題變數與視覺一致性 ===== */
+        body.is-light-theme { background-color: var(--t-bg); color: var(--t-text); }
+        body.is-light-theme header {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme header h1 { color: var(--t-heading) !important; }
+        body.is-light-theme header p { color: var(--t-muted) !important; }
+        body.is-light-theme header #themeSelect,
+        body.is-light-theme header #openHelpBtn {
+            background-color: var(--t-input-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #editToolbar {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #editToolbar .bg-slate-800,
+        body.is-light-theme #editToolbar .bg-slate-800\/90 {
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #editToolbar button:not(.bg-blue-600) {
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #editToolbar button:not(.bg-blue-600):hover {
+            background-color: var(--t-input-bg) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #editToolbar .text-slate-400,
+        body.is-light-theme #editToolbar #zoomLabel,
+        body.is-light-theme #editToolbar #drawWidthLabel {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar {
+            background-color: var(--t-canvas) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #tabBar > div {
+            color: var(--t-muted) !important;
+        }
+        body.is-light-theme #tabBar > div.bg-slate-900 {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar > div.bg-slate-950 {
+            background-color: transparent !important;
+            border-color: transparent !important;
+        }
+        body.is-light-theme #tabBar > div.bg-slate-950:hover {
+            background-color: var(--t-chip-bg) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar > button {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar > button:hover {
+            background-color: var(--t-chip-bg) !important;
+        }
+        body.is-light-theme #canvasViewport { background-color: var(--t-canvas); }
+        body.is-light-theme #helpView { background-color: var(--t-bg); color: var(--t-text); }
+        body.is-light-theme #helpView h2,
+        body.is-light-theme #helpView h3,
+        body.is-light-theme #emptyView h3 { color: var(--t-heading) !important; }
+        body.is-light-theme #helpView p,
+        body.is-light-theme #emptyView p { color: var(--t-muted) !important; }
+        body.is-light-theme #helpView .bg-slate-800\/80,
+        body.is-light-theme #emptyView .bg-slate-800\/80 {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #helpView code {
+            background-color: var(--t-chip-bg) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #emptyView { background-color: var(--t-bg); color: var(--t-text); }
+        body.is-light-theme #thumbnailSidebar { background-color: var(--t-panel); border-color: var(--t-border); color: var(--t-text); }
+        body.is-light-theme #thumbnailSidebar .border-b { border-color: var(--t-border) !important; }
+        body.is-light-theme #thumbnailSidebar .text-slate-400,
+        body.is-light-theme #thumbnailSidebar .text-slate-300 { color: var(--t-muted) !important; }
+        body.is-light-theme #thumbnailSidebar .thumb-card {
+            background-color: var(--t-input-bg) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #thumbnailSidebar .thumb-card.border-blue-500 {
+            border-color: #3b82f6 !important;
+        }
+        body.is-light-theme #thumbnailSidebar #addBlankPageBtn {
+            background-color: var(--t-chip-bg) !important;
+            color: #047857 !important;
+            border: 1px solid var(--t-border);
+        }
+        body.is-light-theme #sidebarResizer { background-color: var(--t-border); }
+        body.is-light-theme #propertiesPanel { background-color: var(--t-panel); border-color: var(--t-border); color: var(--t-text); }
+        body.is-light-theme #propertiesPanel h3 { color: var(--t-heading); border-color: var(--t-border); }
+        body.is-light-theme #propertiesPanel label,
+        body.is-light-theme #propertiesPanel .text-slate-400,
+        body.is-light-theme #propertiesPanel .text-slate-500 { color: var(--t-muted); }
+        body.is-light-theme #propertiesPanel .text-slate-200 { color: var(--t-heading); }
+        body.is-light-theme #propertiesPanel textarea,
+        body.is-light-theme #propertiesPanel select,
+        body.is-light-theme #propertiesPanel input[type="number"],
+        body.is-light-theme #propertiesPanel input[type="text"] {
+            background-color: var(--t-input-bg);
+            border-color: var(--t-border);
+            color: var(--t-heading);
+        }
+        body.is-light-theme #propertiesPanel #propBoldBtn:not(.bg-blue-600),
+        body.is-light-theme #propertiesPanel #propItalicBtn:not(.bg-blue-600),
+        body.is-light-theme #propertiesPanel #propLabelPresets button {
+            background-color: var(--t-chip-bg);
+            border-color: var(--t-border);
+            color: var(--t-heading);
+        }
+        body.is-light-theme #propertiesPanel #propLabelPresets button:hover {
+            filter: brightness(0.95);
+        }
+        body.is-light-theme #propertiesPanel #textOnlyProps,
+        body.is-light-theme #propertiesPanel #rectOnlyProps,
+        body.is-light-theme #propertiesPanel #labelOnlyProps {
+            border-color: var(--t-border);
+        }
+
+        /* 淺色主題色票定義 */
+        body.theme-light {
+            --t-canvas: #e2e8f0; --t-bg: #f1f5f9; --t-panel: #f8fafc; --t-border: #cbd5e1;
+            --t-text: #1e293b; --t-heading: #0f172a; --t-muted: #475569;
+            --t-input-bg: #ffffff; --t-chip-bg: #e2e8f0;
+        }
+        body.theme-warm {
+            --t-canvas: #e7e0d2; --t-bg: #f4efe6; --t-panel: #ede6d9; --t-border: #d6cbb8;
+            --t-text: #292524; --t-heading: #1c1917; --t-muted: #57534e;
+            --t-input-bg: #faf6ee; --t-chip-bg: #e5dccb;
+        }
+        /* 🌸 櫻花粉 */
+        body.theme-sakura {
+            --t-canvas: #f2dde3; --t-bg: #fcf2f5; --t-panel: #f9eaef; --t-border: #e5c6cf;
+            --t-text: #4a2e38; --t-heading: #3b202a; --t-muted: #7c5866;
+            --t-input-bg: #fff9fb; --t-chip-bg: #f1dbe2;
+        }
+        /* 💜 薰衣草紫 */
+        body.theme-lavender {
+            --t-canvas: #e5dff0; --t-bg: #f5f2fa; --t-panel: #eeeaf6; --t-border: #d2c7e5;
+            --t-text: #382e4a; --t-heading: #2a203b; --t-muted: #65577c;
+            --t-input-bg: #fbfaff; --t-chip-bg: #e2d9f0;
+        }
+        /* 🍑 蜜桃奶茶 */
+        body.theme-peach {
+            --t-canvas: #efe0d6; --t-bg: #faf3ee; --t-panel: #f5e9e0; --t-border: #dfc8b8;
+            --t-text: #4a352a; --t-heading: #36241b; --t-muted: #785d4e;
+            --t-input-bg: #fffaf6; --t-chip-bg: #ead7ca;
+        }
+        /* 🌿 鼠尾草綠 */
+        body.theme-sage {
+            --t-canvas: #dbe5de; --t-bg: #f0f5f2; --t-panel: #e7efe9; --t-border: #c2d4c8;
+            --t-text: #2a3d31; --t-heading: #1d2e24; --t-muted: #506b59;
+            --t-input-bg: #f8fbf9; --t-chip-bg: #d5e3d9;
+        }
+
+        /* 深藍主題 */
+        body.theme-ocean header,
+        body.theme-ocean #editToolbar { background-color: #0f2942; border-color: #1e4268; }
+        body.theme-ocean #editToolbar .bg-slate-800,
+        body.theme-ocean #editToolbar .bg-slate-800\/90 { background-color: #153554; border-color: #26517d; }
+        body.theme-ocean #tabBar { background-color: #0a1b2e; border-color: #1e4268; }
+        body.theme-ocean #tabBar > div.bg-slate-900 { background-color: #0f2942; border-color: #1e4268; }
+        body.theme-ocean #canvasViewport { background-color: #1e3a5f; }
+        body.theme-ocean #helpView { background-color: #0c1f35; color: #e2e8f0; }
+        body.theme-ocean #emptyView { background-color: #0c1f35; color: #e2e8f0; }
+        body.theme-ocean #thumbnailSidebar { background-color: #0f2942; border-color: #1e4268; }
+        body.theme-ocean #sidebarResizer { background-color: #1e4268; }
+    </style>
+</head>
+<body class="h-screen flex flex-col select-none">
+
+    <!-- 隱藏檔案選擇器 -->
+    <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" class="hidden" multiple />
+    <input type="file" id="mergePdfInput" accept="application/pdf,.pdf" class="hidden" />
+    <input type="file" id="imageFileInput" accept="image/*" class="hidden" />
+
+    <!-- 外部拖曳 PDF 檔案開啟遮罩 -->
+    <div id="fileDropOverlay" class="fixed inset-0 bg-blue-600/25 backdrop-blur-xs border-4 border-dashed border-blue-400 z-[90] hidden items-center justify-center pointer-events-none">
+        <div class="bg-slate-900/95 border border-blue-400/60 px-8 py-6 rounded-2xl shadow-2xl text-center">
+            <i class="fa-solid fa-file-arrow-up text-4xl text-blue-400 mb-3"></i>
+            <p class="text-lg font-bold text-white">放開即可於新分頁開啟 PDF</p>
+            <p class="text-xs text-slate-300 mt-1">支援一次拖入多個 .pdf 檔案</p>
+        </div>
+    </div>
+
+    <!-- 頂部主工具列 -->
+    <header class="bg-slate-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow">
+                <i class="fa-solid fa-file-pdf text-white text-sm"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold text-white leading-tight">繁體中文 PDF 編輯器</h1>
+                <p class="text-[10px] text-slate-400 leading-tight">純前端本地運算 · 多分頁 · 壓縮匯出 · 雙引擎 OCR</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button id="openPdfBtn" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5 shadow-sm" title="開啟 PDF（將在新分頁開啟）">
+                <i class="fa-solid fa-folder-open"></i><span class="hidden sm:inline">開啟 PDF</span>
+            </button>
+            <button id="mergePdfBtn" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5" title="合併其他 PDF 到目前文件">
+                <i class="fa-solid fa-object-group text-amber-400"></i><span class="hidden md:inline">合併 PDF</span>
+            </button>
+            <button id="ocrBtn" class="px-2.5 py-1.5 bg-purple-700 hover:bg-purple-600 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5" title="雙引擎 OCR 辨識並匯出 Word / TXT">
+                <i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden md:inline">OCR 辨識</span>
+            </button>
+            <button id="exportPdfBtn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5 shadow-sm" title="匯出 PDF（可選擇無損原檔或依用途壓縮）">
+                <i class="fa-solid fa-download"></i><span class="hidden sm:inline">匯出 PDF</span>
+            </button>
+            <div class="w-px h-5 bg-slate-700 mx-0.5 hidden sm:block"></div>
+            <select id="themeSelect" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-medium rounded-lg focus:outline-none cursor-pointer" title="切換視窗主題背景">
+                <option value="dark">🌙 深色夜幕</option>
+                <option value="light">☀️ 柔和淺色</option>
+                <option value="warm">📜 護眼暖紙</option>
+                <option value="ocean">🌊 質感深藍</option>
+                <option value="sakura">🌸 櫻花粉</option>
+                <option value="lavender">💜 薰衣草紫</option>
+                <option value="peach">🍑 蜜桃奶茶</option>
+                <option value="sage">🌿 鼠尾草綠</option>
+            </select>
+            <button id="openHelpBtn" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center gap-1.5 border border-slate-700" title="開啟使用說明頁">
+                <i class="fa-solid fa-circle-question text-sky-400"></i><span class="hidden sm:inline">使用說明</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 編輯工具列（僅在編輯分頁啟用，已與分頁列互換位置） -->
+    <div id="editToolbar" class="bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center gap-2 shrink-0 z-20 transition-opacity">
+        <!-- 標註工具群組 -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+            <button data-tool="select" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white flex items-center gap-1" title="選取 / 移動物件">
+                <i class="fa-solid fa-arrow-pointer"></i><span class="hidden sm:inline">選取</span>
+            </button>
+            <button data-tool="text" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="插入文字">
+                <i class="fa-solid fa-font"></i><span class="hidden sm:inline">文字</span>
+            </button>
+            <button id="insertImageBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="插入圖片">
+                <i class="fa-regular fa-image"></i><span class="hidden sm:inline">圖片</span>
+            </button>
+            <button data-tool="draw" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="手繪畫筆">
+                <i class="fa-solid fa-pen"></i><span class="hidden sm:inline">畫筆</span>
+            </button>
+            <button id="openSignatureBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="手寫簽名板（支援常用簽名儲存）">
+                <i class="fa-solid fa-signature"></i><span class="hidden sm:inline">簽名</span>
+            </button>
+            <button data-tool="rect" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="矩形遮罩 / 螢光筆">
+                <i class="fa-regular fa-square"></i><span class="hidden sm:inline">遮罩</span>
+            </button>
+            <button data-tool="label" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="貼標籤（可編輯文字與樣式）">
+                <i class="fa-solid fa-tag"></i><span class="hidden sm:inline">標籤</span>
+            </button>
+        </div>
+
+        <!-- 浮水印與頁碼 -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+            <button id="openWatermarkBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="添加或移除浮水印">
+                <i class="fa-solid fa-droplet text-sky-400"></i><span class="hidden md:inline">浮水印</span>
+            </button>
+            <button id="openPageNumberBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="批次添加或移除頁碼">
+                <i class="fa-solid fa-list-ol text-emerald-400"></i><span class="hidden md:inline">頁碼</span>
+            </button>
+        </div>
+
+        <!-- 常用：復原 / 重做（已更換為清晰不混淆的圖示） -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+            <button id="undoBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="復原上一步 (Ctrl+Z)">
+                <i class="fa-solid fa-reply"></i><span class="hidden lg:inline">復原</span>
+            </button>
+            <button id="redoBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="重做下一步 (Ctrl+Y)">
+                <i class="fa-solid fa-share"></i><span class="hidden lg:inline">重做</span>
+            </button>
+        </div>
+
+        <!-- 頁面旋轉與管理 -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+            <span class="text-[11px] text-slate-400 px-1.5 hidden xl:inline select-none">頁面旋轉：</span>
+            <button id="rotateLeftBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="將目前頁面逆時針左轉 90°">
+                <i class="fa-solid fa-rotate-left"></i><span class="hidden sm:inline">左轉</span>
+            </button>
+            <button id="rotateRightBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="將目前頁面順時針右轉 90°">
+                <i class="fa-solid fa-rotate-right"></i><span class="hidden sm:inline">右轉</span>
+            </button>
+            <button id="rotate180Btn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="將目前頁面上下翻轉 180°">
+                <span>180°</span>
+            </button>
+            <button id="rotateAllRightBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="將整份文件所有頁面順時針右轉 90°">
+                <i class="fa-solid fa-arrows-rotate"></i><span class="hidden md:inline">全部右轉</span>
+            </button>
+        </div>
+
+        <!-- 縮放控制 -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-1 border border-slate-700 ml-auto">
+            <button id="zoomOutBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700" title="縮小"><i class="fa-solid fa-minus"></i></button>
+            <input type="range" id="zoomSlider" min="10" max="300" step="5" value="100" class="w-16 sm:w-20 accent-blue-500 cursor-pointer hidden md:block" title="拖曳調整顯示比率" />
+            <span id="zoomLabel" class="text-xs font-mono text-slate-200 min-w-[42px] text-center">100%</span>
+            <button id="zoomInBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700" title="放大"><i class="fa-solid fa-plus"></i></button>
+            <button id="fitPageBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 border-l border-slate-700/80 ml-0.5" title="調整到整頁完整顯示比率">
+                <i class="fa-solid fa-expand mr-1 hidden sm:inline"></i>全頁
+            </button>
+        </div>
+
+        <!-- 畫筆/遮罩簡易設定（動態顯示） -->
+        <div id="drawOptionsBar" class="hidden items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+            <span class="text-slate-400">顏色</span>
+            <input type="color" id="drawColorInput" value="#ef4444" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+            <span class="text-slate-400">粗細</span>
+            <input type="range" id="drawWidthInput" min="1" max="16" value="3" class="w-20 accent-blue-500" />
+            <span id="drawWidthLabel" class="text-slate-200 font-mono w-5">3</span>
+        </div>
+    </div>
+
+    <!-- 分頁列（已移至編輯工具列下方） -->
+    <div id="tabBar" class="bg-slate-950 border-b border-slate-800 px-2 pt-1.5 flex items-center gap-1 overflow-x-auto shrink-0 z-20">
+        <!-- 由 JS 動態產生 -->
+    </div>
+
+    <!-- 主要內容區 -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- 1. 使用說明頁面（預設開啟） -->
+        <div id="helpView" class="flex-1 overflow-y-auto bg-slate-900 p-6 sm:p-10">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <div class="bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/30 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium mb-2">純前端本地運算 · 檔案不上傳</span>
+                        <h2 class="text-2xl font-bold text-white">歡迎使用繁體中文 PDF 編輯器</h2>
+                        <p class="text-sm text-slate-300 mt-1">拖曳 PDF 進視窗即可直接於新分頁開啟，或從下方快速開始。</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <button id="helpOpenPdfBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-folder-open"></i>開啟 PDF
+                        </button>
+                        <button id="helpNewBlankBtn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-circle-plus text-emerald-400"></i>新建空白文件
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-blue-400 text-lg"><i class="fa-solid fa-folder-tree"></i></div>
+                        <h3 class="font-bold text-sm text-white">多分頁與未存檔提醒</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">開啟新 PDF 或新建空白頁皆會自動建立新分頁，絕不覆蓋舊檔。修改後標題顯示橘色圓點（●），關閉前會貼心詢問。</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-emerald-400 text-lg"><i class="fa-solid fa-file-zipper"></i></div>
+                        <h3 class="font-bold text-sm text-white">依用途壓縮匯出 PDF</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">內建 LINE/Email（96 DPI）、螢幕閱讀（120 DPI）、辦公列印（150 DPI）與無損保留，支援灰階輸出並顯示省下多少空間。</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-amber-400 text-lg"><i class="fa-solid fa-object-group"></i></div>
+                        <h3 class="font-bold text-sm text-white">縮圖放大與合併插入</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">左側縮圖欄分隔線可自由左右拖曳放大預覽；合併 PDF 時可指定要從第幾頁前/後插入，並支援拖曳排序。</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-pink-400 text-lg"><i class="fa-solid fa-signature"></i></div>
+                        <h3 class="font-bold text-sm text-white">個人常用簽名儲存</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">手寫簽名可儲存在本機瀏覽器（最多 9 組），下次開啟簽名板點一下即可快速插入文件，不必每次重簽。</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-purple-400 text-lg"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <h3 class="font-bold text-sm text-white">雙引擎 OCR（預設繁中）</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">支援 Gemini Vision 最新免費模型自動備援與離線 Tesseract.js v5，辨識結果可一鍵匯出 Word（.doc）或 TXT。</p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
+                        <div class="text-sky-400 text-lg"><i class="fa-solid fa-palette"></i></div>
+                        <h3 class="font-bold text-sm text-white">主題背景與快捷鍵</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">上方可切換深色、淺色、護眼暖紙、櫻花粉、薰衣草紫等 8 種主題。編輯支援 <code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原、<code class="bg-slate-900 px-1 rounded">Ctrl+Y</code> 重做與 <code class="bg-slate-900 px-1 rounded">Delete</code> 刪除物件。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 空白工作區（當所有分頁包含使用說明都關閉時顯示） -->
+        <div id="emptyView" class="hidden flex-1 items-center justify-center bg-slate-900 p-6">
+            <div class="max-w-md w-full bg-slate-800/80 border border-slate-700 rounded-2xl p-8 text-center space-y-4 shadow-xl">
+                <i class="fa-regular fa-folder-open text-4xl text-slate-500"></i>
+                <h3 class="text-lg font-bold text-white">目前沒有開啟任何分頁</h3>
+                <p class="text-xs text-slate-400">您可以直接拖曳 PDF 檔案至此視窗，或點擊下方按鈕開始。</p>
+                <div class="flex flex-wrap justify-center gap-2 pt-2">
+                    <button id="emptyOpenPdfBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open"></i>開啟 PDF
+                    </button>
+                    <button id="emptyNewBlankBtn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-circle-plus text-emerald-400"></i>新建空白
+                    </button>
+                    <button id="emptyOpenHelpBtn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-question text-sky-400"></i>使用說明
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. PDF 編輯工作區 -->
+        <div id="editorWorkspace" class="hidden flex-1 overflow-hidden">
+            <!-- 左側縮圖側邊欄 -->
+            <aside id="thumbnailSidebar" class="w-48 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 overflow-hidden">
+                <div class="px-2.5 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0">
+                    <span>頁面縮圖（拖曳排序）</span>
+                    <button id="addBlankPageBtn" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded text-[11px]" title="在目前頁後插入空白頁">
+                        <i class="fa-solid fa-plus"></i> 空白頁
+                    </button>
+                </div>
+                <div id="thumbnailList" class="flex-1 overflow-y-auto p-2.5 space-y-2.5"></div>
+            </aside>
+
+            <!-- 可拖曳分隔線 -->
+            <div id="sidebarResizer" class="w-1.5 bg-slate-800 hover:bg-blue-500 cursor-col-resize shrink-0 transition-colors" title="左右拖曳調整縮圖預覽寬度"></div>
+
+            <!-- 中央畫布區 -->
+            <main id="canvasViewport" class="flex-1 overflow-auto bg-slate-950/80 flex items-start justify-center p-6 sm:p-8 relative">
+                <div id="pageStage" class="relative bg-white shadow-2xl rounded-sm transition-transform origin-top">
+                    <canvas id="pdfCanvas" class="block"></canvas>
+                    <!-- 手繪層（切換畫筆時提升 z-index 至 z-30） -->
+                    <canvas id="drawCanvas" class="absolute inset-0 z-10 pointer-events-none"></canvas>
+                    <!-- 標註物件層 -->
+                    <div id="annotationLayer" class="absolute inset-0 z-20 overflow-hidden"></div>
+                </div>
+            </main>
+
+            <!-- 右側物件屬性面板 -->
+            <aside id="propertiesPanel" class="w-60 bg-slate-900 border-l border-slate-800 p-3 flex flex-col gap-3 shrink-0 overflow-y-auto hidden lg:flex">
+                <h3 class="text-xs font-bold text-slate-300 border-b border-slate-800 pb-2">物件屬性</h3>
+                <div id="noSelectionHint" class="text-xs text-slate-500 py-6 text-center">
+                    點擊畫面上的文字、圖片、簽名、標籤或遮罩物件即可調整屬性與旋轉角度。
+                </div>
+                <div id="selectionProps" class="hidden space-y-3 text-xs">
+                    <!-- 旋轉 -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-slate-400">
+                            <span>旋轉角度</span>
+                            <span id="propRotationVal" class="font-mono text-slate-200">0°</span>
+                        </div>
+                        <input type="range" id="propRotation" min="0" max="360" value="0" class="w-full accent-blue-500" />
+                    </div>
+
+                    <!-- 文字專用屬性 -->
+                    <div id="textOnlyProps" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+                        <div class="space-y-1">
+                            <label class="text-slate-400">文字內容</label>
+                            <textarea id="propTextContent" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white focus:outline-none focus:border-blue-500"></textarea>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-slate-400">字型</label>
+                            <select id="propFontFamily" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                                <option value="'Noto Sans TC', sans-serif">思源黑體 (Noto Sans TC)</option>
+                                <option value="'Microsoft JhengHei', sans-serif">微軟正黑體</option>
+                                <option value="'DFKai-SB', 'BiauKai', serif">標楷體</option>
+                                <option value="'PMingLiU', serif">新細明體</option>
+                                <option value="'Noto Serif TC', serif">思源宋體</option>
+                                <option value="Arial, sans-serif">Arial</option>
+                                <option value="'Times New Roman', serif">Times New Roman</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="flex-1 space-y-1">
+                                <label class="text-slate-400">字級</label>
+                                <input type="number" id="propFontSize" min="8" max="120" value="20" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white" />
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-slate-400">字色</label>
+                                <input type="color" id="propTextColor" value="#111827" class="w-10 h-8 rounded bg-transparent border-0 cursor-pointer block" />
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button id="propBoldBtn" class="flex-1 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg font-bold">B</button>
+                            <button id="propItalicBtn" class="flex-1 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg italic">I</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-slate-400 flex items-center gap-1.5">
+                                <input type="checkbox" id="propBgTransparent" checked class="accent-blue-500" />
+                                <span>透明底色</span>
+                            </label>
+                            <input type="color" id="propBgColor" value="#fef08a" class="w-8 h-6 rounded bg-transparent border-0 cursor-pointer" />
+                        </div>
+                    </div>
+
+                    <!-- 矩形遮罩專用屬性 -->
+                    <div id="rectOnlyProps" class="hidden space-y-2 pt-2 border-t border-slate-800">
+                        <div class="flex items-center justify-between">
+                            <label class="text-slate-400">遮罩顏色</label>
+                            <input type="color" id="propRectColor" value="#fde047" class="w-10 h-6 rounded bg-transparent border-0 cursor-pointer" />
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-slate-400">
+                                <span>不透明度</span>
+                                <span id="propRectOpacityVal" class="font-mono text-slate-200">45%</span>
+                            </div>
+                            <input type="range" id="propRectOpacity" min="10" max="100" value="45" class="w-full accent-blue-500" />
+                        </div>
+                    </div>
+
+                    <!-- 標籤專用屬性 -->
+                    <div id="labelOnlyProps" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+                        <div class="space-y-1">
+                            <label class="text-slate-400">標籤文字</label>
+                            <input type="text" id="propLabelText" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white focus:outline-none focus:border-blue-500" placeholder="輸入標籤文字..." />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-slate-400">快速套用常用詞</label>
+                            <div class="flex flex-wrap gap-1" id="propLabelPresets">
+                                <button type="button" data-label="已審核" data-color="#15803d" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">已審核</button>
+                                <button type="button" data-label="機密" data-color="#b91c1c" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">機密</button>
+                                <button type="button" data-label="急件" data-color="#c2410c" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">急件</button>
+                                <button type="button" data-label="正本" data-color="#1d4ed8" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">正本</button>
+                                <button type="button" data-label="副本" data-color="#475569" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">副本</button>
+                                <button type="button" data-label="核准" data-color="#047857" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">核准</button>
+                                <button type="button" data-label="待補件" data-color="#b45309" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">待補件</button>
+                                <button type="button" data-label="作廢" data-color="#991b1b" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px]">作廢</button>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-slate-400">標籤樣式</label>
+                            <select id="propLabelStyle" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                                <option value="pill">膠囊圓角標籤（實心底色）</option>
+                                <option value="stamp">矩形印章框（公文外框）</option>
+                                <option value="sticky">便利貼（柔和底色微陰影）</option>
+                                <option value="outline">虛線提示框（輕量標註）</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="flex-1 space-y-1">
+                                <label class="text-slate-400">字級</label>
+                                <input type="number" id="propLabelFontSize" min="10" max="72" value="16" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white" />
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-slate-400">主色</label>
+                                <input type="color" id="propLabelColor" value="#b91c1c" class="w-10 h-8 rounded bg-transparent border-0 cursor-pointer block" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="deleteSelectedObjBtn" class="w-full py-1.5 bg-red-600/90 hover:bg-red-500 text-white rounded-lg font-medium flex items-center justify-center gap-1.5 mt-2">
+                        <i class="fa-solid fa-trash-can"></i>刪除選取物件
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- ===== 彈窗群組 ===== -->
+
+    <!-- 未存檔關閉分頁確認彈窗 -->
+    <div id="confirmCloseModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-400 text-xl mt-0.5"></i>
+                <div>
+                    <h3 class="text-sm font-bold text-white">尚未匯出存檔</h3>
+                    <p class="text-xs text-slate-300 mt-1">此分頁有尚未匯出的修改，確定要直接關閉嗎？</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="cancelCloseTabBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                <button id="discardCloseTabBtn" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-xs text-white rounded-lg">放棄修改並關閉</button>
+                <button id="saveAndCloseTabBtn" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg">匯出 PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 合併 PDF 插入位置彈窗 -->
+    <div id="mergeModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-object-group text-amber-400 mr-2"></i>選擇合併 PDF 插入位置</h3>
+                <button id="closeMergeModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-2.5 text-xs">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+                    <input type="radio" name="mergePos" value="end" checked class="accent-blue-500" />
+                    <span>附加到最後面（文件末尾）</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+                    <input type="radio" name="mergePos" value="afterCurrent" class="accent-blue-500" />
+                    <span>插入到目前頁面之後</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+                    <input type="radio" name="mergePos" value="beforeCurrent" class="accent-blue-500" />
+                    <span>插入到目前頁面之前</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+                    <input type="radio" name="mergePos" value="start" class="accent-blue-500" />
+                    <span>插入到最前面（第 1 頁前）</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer">
+                    <input type="radio" name="mergePos" value="custom" class="accent-blue-500" />
+                    <span>自訂：從第</span>
+                    <input type="number" id="mergeCustomPage" min="1" value="1" class="w-14 bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-white text-center" />
+                    <span>頁之後插入</span>
+                </label>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex justify-end gap-2">
+                <button id="cancelMergeBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                <button id="confirmMergeBtn" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg">確定合併</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手寫簽名板彈窗（含常用簽名儲存） -->
+    <div id="signatureModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-signature text-blue-400 mr-2"></i>手寫簽名板</h3>
+                <button id="closeSignatureModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400">筆色：</span>
+                        <button data-sig-color="#111827" class="sig-color-btn w-6 h-6 rounded-full bg-slate-900 border-2 border-blue-400"></button>
+                        <button data-sig-color="#1d4ed8" class="sig-color-btn w-6 h-6 rounded-full bg-blue-700 border-2 border-slate-600"></button>
+                        <button data-sig-color="#dc2626" class="sig-color-btn w-6 h-6 rounded-full bg-red-600 border-2 border-slate-600"></button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="saveSigBtn" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-xs text-white rounded-lg" title="將目前簽名存到常用清單">
+                            <i class="fa-regular fa-bookmark mr-1"></i>儲存簽名
+                        </button>
+                        <button id="clearSigBtn" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg">
+                            <i class="fa-solid fa-eraser mr-1"></i>清除重簽
+                        </button>
+                    </div>
+                </div>
+                <canvas id="signatureCanvas" class="w-full h-48 bg-white rounded-xl border border-slate-600 cursor-crosshair touch-none"></canvas>
+                <!-- 已儲存的個人簽名區 -->
+                <div class="pt-2 border-t border-slate-800">
+                    <div class="text-xs text-slate-400 mb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-folder-heart text-amber-400 mr-1"></i>已儲存的常用簽名（點擊直接插入）</span>
+                        <span id="savedSigCount" class="text-[10px] font-mono">0 組</span>
+                    </div>
+                    <div id="savedSigList" class="grid grid-cols-3 gap-2 max-h-28 overflow-y-auto"></div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex justify-end gap-2">
+                <button id="cancelSigBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                <button id="insertSigBtn" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg">插入簽名到頁面</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 壓縮匯出 PDF 彈窗 -->
+    <div id="compressModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-download text-indigo-400 mr-2"></i>匯出 PDF（原檔 / 壓縮設定）</h3>
+                <button id="closeCompressModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <p class="text-slate-400">目前文件共 <span id="compressPageCount" class="text-white font-bold">0</span> 頁。選擇用途預設或自行微調參數：</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button data-preset="extreme" class="compress-preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-left hover:border-blue-500">
+                        <div class="font-bold text-white">極致壓縮</div>
+                        <div class="text-[11px] text-slate-400">LINE / Email（96 DPI）</div>
+                    </button>
+                    <button data-preset="screen" class="compress-preset-btn p-2.5 rounded-xl border-2 border-blue-500 bg-blue-600/15 text-left">
+                        <div class="font-bold text-white">螢幕閱讀（預設）</div>
+                        <div class="text-[11px] text-slate-400">網頁 / 簡報（120 DPI）</div>
+                    </button>
+                    <button data-preset="print" class="compress-preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-left hover:border-blue-500">
+                        <div class="font-bold text-white">辦公列印</div>
+                        <div class="text-[11px] text-slate-400">公文歸檔（150 DPI）</div>
+                    </button>
+                    <button data-preset="lossless" class="compress-preset-btn p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-left hover:border-blue-500">
+                        <div class="font-bold text-white">高畫質保留</div>
+                        <div class="text-[11px] text-slate-400">無損原始向量匯出</div>
+                    </button>
+                </div>
+
+                <div id="compressSliders" class="space-y-2.5 pt-2 border-t border-slate-800">
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-slate-300">
+                            <span>輸出解析度 (DPI)</span>
+                            <span id="compressDpiVal" class="font-mono text-white">120 DPI</span>
+                        </div>
+                        <input type="range" id="compressDpi" min="72" max="250" value="120" class="w-full accent-emerald-500" />
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-slate-300">
+                            <span>JPEG 圖片品質</span>
+                            <span id="compressQualityVal" class="font-mono text-white">70%</span>
+                        </div>
+                        <input type="range" id="compressQuality" min="30" max="95" value="70" class="w-full accent-emerald-500" />
+                    </div>
+                    <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+                        <input type="checkbox" id="compressGrayscale" class="accent-emerald-500" />
+                        <span>轉為灰階輸出（黑白公文可進一步縮小體積）</span>
+                    </label>
+                </div>
+
+                <!-- 進度與結果 -->
+                <div id="compressProgressWrap" class="hidden space-y-1.5 pt-2">
+                    <div class="flex justify-between text-[11px] text-slate-300">
+                        <span id="compressStatusText">準備壓縮中...</span>
+                        <span id="compressPctText" class="font-mono">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                        <div id="compressProgressBar" class="bg-emerald-500 h-2 transition-all" style="width:0%"></div>
+                    </div>
+                </div>
+                <div id="compressResultBox" class="hidden p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-700/70 text-emerald-200 text-xs leading-relaxed"></div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex justify-end gap-2">
+                <button id="cancelCompressBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">關閉</button>
+                <button id="startCompressExportBtn" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white rounded-lg">開始匯出</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 雙引擎 OCR 彈窗 -->
+    <div id="ocrModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-wand-magic-sparkles text-purple-400 mr-2"></i>雙引擎 OCR 文字辨識（預設繁體中文＋英文）</h3>
+                <button id="closeOcrModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">辨識引擎</label>
+                        <select id="ocrEngineSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white">
+                            <option value="gemini">Gemini Vision AI（推薦，自動備援免費模型）</option>
+                            <option value="tesseract">Tesseract.js v5（完全離線）</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">辨識語言</label>
+                        <select id="ocrLangSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white">
+                            <option value="chi_tra+eng" selected>繁體中文 + 英文（預設）</option>
+                            <option value="chi_sim+eng">簡體中文 + 英文</option>
+                            <option value="chi_tra+chi_sim+eng">繁簡混排 + 英文</option>
+                            <option value="eng">純英文</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="geminiKeyWrap" class="space-y-1">
+                    <label class="text-slate-400">Gemini API Key（僅存於您的瀏覽器本機）</label>
+                    <input type="password" id="geminiApiKeyInput" placeholder="請貼上 AIza... 開頭的免費 API Key" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-purple-500" />
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3 pt-1 border-t border-slate-800">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">辨識頁面範圍</label>
+                        <select id="ocrPageScope" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white">
+                            <option value="current" selected>目前頁面</option>
+                            <option value="custom">指定頁碼（例：2 或 1-3,5）</option>
+                            <option value="all">全部頁面</option>
+                        </select>
+                    </div>
+                    <div id="ocrCustomPagesWrap" class="hidden space-y-1">
+                        <label class="text-slate-400">輸入頁碼（1 ~ <span id="ocrMaxPageHint">1</span>）</label>
+                        <input type="text" id="ocrCustomPagesInput" placeholder="例：1,3 或 2-4" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-purple-500" />
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <div id="ocrStatusText" class="text-slate-400">準備就緒。</div>
+                    <button id="runOcrBtn" class="px-4 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-lg shrink-0">開始辨識</button>
+                </div>
+                <div id="ocrHtmlPreview" class="bg-white text-slate-900 rounded-xl p-3 min-h-[180px] max-h-[300px] overflow-y-auto text-sm leading-relaxed border border-slate-700"></div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex flex-wrap justify-end gap-2 shrink-0">
+                <button id="ocrExportTxtBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg"><i class="fa-regular fa-file-lines mr-1"></i>匯出 TXT</button>
+                <button id="ocrExportDocBtn" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs text-white rounded-lg"><i class="fa-regular fa-file-word mr-1"></i>匯出 Word (.doc)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮水印設定彈窗 -->
+    <div id="watermarkModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-droplet text-sky-400 mr-2"></i>添加 / 移除浮水印</h3>
+                <button id="closeWatermarkModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div class="space-y-1">
+                    <label class="text-slate-400">浮水印文字</label>
+                    <input type="text" id="wmTextInput" value="內部機密 · 請勿外流" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-sky-500" placeholder="例如：機密、SAMPLE、僅供內部使用" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">排版模式</label>
+                        <select id="wmModeSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                            <option value="tile">平鋪滿版（防盜印）</option>
+                            <option value="center">置中單一大型</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">套用範圍</label>
+                        <select id="wmScopeSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                            <option value="all">全部頁面</option>
+                            <option value="current">僅目前頁面</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">文字大小 (<span id="wmSizeVal" class="font-mono text-white">36</span>px)</label>
+                        <input type="range" id="wmSizeInput" min="16" max="96" value="36" class="w-full accent-sky-500" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">不透明度 (<span id="wmOpacityVal" class="font-mono text-white">20</span>%)</label>
+                        <input type="range" id="wmOpacityInput" min="5" max="80" value="20" class="w-full accent-sky-500" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 items-center">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">旋轉角度 (<span id="wmAngleVal" class="font-mono text-white">-30</span>°)</label>
+                        <input type="range" id="wmAngleInput" min="-90" max="90" value="-30" class="w-full accent-sky-500" />
+                    </div>
+                    <div class="flex items-center justify-between pt-3">
+                        <label class="text-slate-400">文字顏色</label>
+                        <input type="color" id="wmColorInput" value="#475569" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" />
+                    </div>
+                </div>
+                <!-- 既有浮水印（淡色／掃描檔）漂白去除 -->
+                <div class="pt-3 border-t border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-amber-300"><i class="fa-solid fa-eraser mr-1"></i>嘗試移除既有浮水印（淡色漂白）</span>
+                        <span id="wmCleanThresholdVal" class="font-mono text-white">210</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">針對掃描檔或淡色背景浮水印，將亮度高於閾值的淺色像素洗白為純白底色，保留深色內文。</p>
+                    <input type="range" id="wmCleanThreshold" min="160" max="250" value="210" class="w-full accent-amber-500" />
+                    <div class="flex gap-2">
+                        <button id="applyCleanWmBtn" class="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg font-medium transition">套用漂白去浮水印</button>
+                        <button id="resetCleanWmBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition">還原原圖</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                <button id="removeWatermarkBtn" class="px-3 py-1.5 bg-red-600/90 hover:bg-red-500 text-xs text-white rounded-lg flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i>移除新浮水印
+                </button>
+                <div class="flex gap-2">
+                    <button id="cancelWatermarkBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                    <button id="applyWatermarkBtn" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white rounded-lg">套用浮水印</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁碼設定彈窗 -->
+    <div id="pageNumberModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-list-ol text-emerald-400 mr-2"></i>編輯 / 批次添加頁碼</h3>
+                <button id="closePageNumberModalBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">頁碼格式</label>
+                        <select id="pnFormatSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                            <option value="n_of_total">第 1 頁，共 N 頁</option>
+                            <option value="slash">1 / N</option>
+                            <option value="page_n">第 1 頁</option>
+                            <option value="plain">1</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">顯示位置</label>
+                        <select id="pnPositionSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white">
+                            <option value="bottom-center">頁尾置中</option>
+                            <option value="bottom-right">頁尾靠右</option>
+                            <option value="bottom-left">頁尾靠左</option>
+                            <option value="top-center">頁首置中</option>
+                            <option value="top-right">頁首靠右</option>
+                            <option value="top-left">頁首靠左</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 items-center">
+                    <div class="space-y-1">
+                        <label class="text-slate-400">起始頁碼</label>
+                        <input type="number" id="pnStartNumInput" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">文字大小</label>
+                        <input type="number" id="pnFontSizeInput" min="8" max="48" value="14" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-1.5 text-white" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-slate-400">顏色</label>
+                        <input type="color" id="pnColorInput" value="#334155" class="w-10 h-8 rounded bg-transparent border-0 cursor-pointer block" />
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                <button id="removePageNumberBtn" class="px-3 py-1.5 bg-red-600/90 hover:bg-red-500 text-xs text-white rounded-lg flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i>移除頁碼
+                </button>
+                <div class="flex gap-2">
+                    <button id="cancelPageNumberBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                    <button id="applyPageNumberBtn" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white rounded-lg">套用頁碼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知容器 -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ====== DOM 輔助 ======
+        const $ = (id) => document.getElementById(id);
+        const genId = () => Math.random().toString(36).slice(2, 10);
+        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        const formatBytes = (bytes) => {
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / 1048576).toFixed(2)} MB`;
+        };
+
+        function showToast(msg, type = 'info') {
+            const colors = {
+                info: 'bg-slate-800 border-slate-600 text-white',
+                success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+                warn: 'bg-amber-900/95 border-amber-500 text-amber-100',
+                error: 'bg-red-900/95 border-red-500 text-red-100'
+            };
+            const el = document.createElement('div');
+            el.className = `px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl pointer-events-auto transition-all ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            $('toastContainer').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function dataUrlToUint8Array(dataUrl) {
+            const base64 = dataUrl.split(',')[1];
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+
+        // ====== 狀態管理（多分頁） ======
+        let tabs = [];
+        let activeTabId = null;
+        let helpTabOpen = true;
+        let viewingHelp = true;
+        let currentTool = 'select';
+        let selectedObjId = null;
+        let pendingCloseTabId = null;
+        let pendingMergeBytes = null;
+        let draggedThumbIdx = null;
+        let sidebarWidth = 192;
+
+        function getActiveTab() {
+            if (viewingHelp) return null;
+            return tabs.find(t => t.id === activeTabId) || null;
+        }
+        function getCurrentPage() {
+            const tab = getActiveTab();
+            if (!tab || !tab.pages.length) return null;
+            return tab.pages[tab.currentPageIdx] || null;
+        }
+        function clonePagesState(pages) {
+            return pages.map(p => ({ ...p, annotations: JSON.parse(JSON.stringify(p.annotations)) }));
+        }
+        function pushUndo() {
+            const tab = getActiveTab();
+            if (!tab) return;
+            tab.undoStack.push({ pages: clonePagesState(tab.pages), currentPageIdx: tab.currentPageIdx });
+            if (tab.undoStack.length > 30) tab.undoStack.shift();
+            tab.redoStack = [];
+            tab.dirty = true;
+            renderTabBar();
+        }
+
+        // ====== 畫面切換與分頁列 ======
+        function syncViewVisibility() {
+            const tab = getActiveTab();
+            const hasAnyTab = helpTabOpen || tabs.length > 0;
+            $('helpView').classList.toggle('hidden', !viewingHelp);
+            $('editorWorkspace').classList.toggle('hidden', viewingHelp || !tab);
+            $('editorWorkspace').classList.toggle('flex', !viewingHelp && !!tab);
+            $('emptyView').classList.toggle('hidden', hasAnyTab);
+            $('emptyView').classList.toggle('flex', !hasAnyTab);
+
+            const toolbar = $('editToolbar');
+            if (viewingHelp || !tab) {
+                toolbar.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                toolbar.classList.remove('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        function renderTabBar() {
+            const bar = $('tabBar');
+            bar.innerHTML = '';
+
+            if (helpTabOpen) {
+                const helpBtn = document.createElement('div');
+                helpBtn.className = `flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer shrink-0 border-t border-x ${
+                    viewingHelp ? 'bg-slate-900 text-white border-slate-700 font-semibold' : 'bg-slate-950 text-slate-400 border-transparent hover:text-slate-200'
+                }`;
+                helpBtn.innerHTML = `<i class="fa-solid fa-circle-question text-sky-400"></i><span>使用說明</span>
+                    <button class="close-help-btn ml-1 hover:text-red-400" title="關閉使用說明"><i class="fa-solid fa-xmark"></i></button>`;
+                helpBtn.addEventListener('click', (e) => {
+                    if (e.target.closest('.close-help-btn')) return;
+                    switchToHelpTab();
+                });
+                helpBtn.querySelector('.close-help-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeHelpTab();
+                });
+                bar.appendChild(helpBtn);
+            }
+
+            tabs.forEach(tab => {
+                const isActive = !viewingHelp && tab.id === activeTabId;
+                const el = document.createElement('div');
+                el.className = `flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer shrink-0 max-w-[200px] border-t border-x ${
+                    isActive ? 'bg-slate-900 text-white border-slate-700 font-semibold' : 'bg-slate-950 text-slate-400 border-transparent hover:text-slate-200'
+                }`;
+                el.innerHTML = `
+                    <i class="fa-solid fa-file-pdf text-rose-400"></i>
+                    <span class="truncate">${escapeHtml(tab.name)}</span>
+                    ${tab.dirty ? '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="尚未匯出存檔"></span>' : ''}
+                    <button class="close-tab-btn ml-0.5 hover:text-red-400 shrink-0" title="關閉分頁"><i class="fa-solid fa-xmark"></i></button>
+                `;
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('.close-tab-btn')) return;
+                    switchToTab(tab.id);
+                });
+                el.querySelector('.close-tab-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    requestCloseTab(tab.id);
+                });
+                bar.appendChild(el);
+            });
+
+            const addBtn = document.createElement('button');
+            addBtn.className = 'px-2 py-1 text-slate-400 hover:text-white text-xs rounded-lg hover:bg-slate-800 shrink-0 ml-1';
+            addBtn.title = '新建空白文件分頁';
+            addBtn.innerHTML = '<i class="fa-solid fa-plus"></i>';
+            addBtn.addEventListener('click', createNewBlankTab);
+            bar.appendChild(addBtn);
+
+            syncViewVisibility();
+        }
+
+        function switchToHelpTab() {
+            helpTabOpen = true;
+            viewingHelp = true;
+            renderTabBar();
+        }
+        function closeHelpTab() {
+            helpTabOpen = false;
+            if (viewingHelp) {
+                viewingHelp = false;
+                if (tabs.length > 0 && !tabs.find(t => t.id === activeTabId)) {
+                    activeTabId = tabs[tabs.length - 1].id;
+                }
+            }
+            renderTabBar();
+            if (getActiveTab()) {
+                renderThumbnails();
+                renderCurrentPage();
+            }
+        }
+        function switchToTab(id) {
+            viewingHelp = false;
+            activeTabId = id;
+            selectedObjId = null;
+            renderTabBar();
+            updatePropertiesPanel();
+            renderThumbnails();
+            renderCurrentPage();
+        }
+
+        function requestCloseTab(id) {
+            const tab = tabs.find(t => t.id === id);
+            if (!tab) return;
+            if (tab.dirty) {
+                pendingCloseTabId = id;
+                $('confirmCloseModal').classList.remove('hidden');
+                $('confirmCloseModal').classList.add('flex');
+            } else {
+                forceCloseTab(id);
+            }
+        }
+        function forceCloseTab(id) {
+            const idx = tabs.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            tabs.splice(idx, 1);
+            if (activeTabId === id) {
+                if (tabs.length > 0) {
+                    activeTabId = tabs[Math.max(0, idx - 1)].id;
+                } else {
+                    activeTabId = null;
+                    if (helpTabOpen) viewingHelp = true;
+                }
+            }
+            renderTabBar();
+            if (getActiveTab()) {
+                renderThumbnails();
+                renderCurrentPage();
+            }
+        }
+
+        // ====== 建立與載入 PDF ======
+        function createNewBlankTab() {
+            const id = genId();
+            const blankCount = tabs.filter(t => t.name.startsWith('未命名文件')).length + 1;
+            tabs.push({
+                id,
+                name: `未命名文件 ${blankCount}.pdf`,
+                sources: [],
+                pages: [{ id: genId(), sourceIdx: -1, sourcePageIdx: -1, rotation: 0, width: 595, height: 842, annotations: [] }],
+                currentPageIdx: 0,
+                zoom: 1,
+                undoStack: [],
+                redoStack: [],
+                dirty: false
+            });
+            switchToTab(id);
+            showToast('已建立空白 PDF 分頁', 'success');
+        }
+
+        async function loadPdfFileInNewTab(file) {
+            try {
+                const buf = new Uint8Array(await file.arrayBuffer());
+                const pdfDoc = await pdfjsLib.getDocument({ data: buf.slice() }).promise;
+                const pages = [];
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const p = await pdfDoc.getPage(i);
+                    const vp = p.getViewport({ scale: 1 });
+                    pages.push({
+                        id: genId(),
+                        sourceIdx: 0,
+                        sourcePageIdx: i - 1,
+                        rotation: 0,
+                        width: vp.width,
+                        height: vp.height,
+                        annotations: []
+                    });
+                }
+                const id = genId();
+                tabs.push({
+                    id,
+                    name: file.name || '文件.pdf',
+                    sources: [{ bytes: buf, pdfDoc }],
+                    pages,
+                    currentPageIdx: 0,
+                    zoom: 1,
+                    undoStack: [],
+                    redoStack: [],
+                    dirty: false
+                });
+                switchToTab(id);
+                showToast(`已開啟「${file.name}」（共 ${pages.length} 頁）`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`開啟失敗：${err.message}`, 'error');
+            }
+        }
+
+        // ====== 渲染縮圖與主畫布 ======
+        async function renderThumbnails() {
+            const tab = getActiveTab();
+            const list = $('thumbnailList');
+            list.innerHTML = '';
+            if (!tab) return;
+
+            for (let i = 0; i < tab.pages.length; i++) {
+                const pData = tab.pages[i];
+                const card = document.createElement('div');
+                card.draggable = true;
+                card.className = `thumb-card relative bg-slate-800 border-2 rounded-lg p-1.5 cursor-pointer transition ${
+                    i === tab.currentPageIdx ? 'border-blue-500 ring-1 ring-blue-400/50' : 'border-slate-700 hover:border-slate-500'
+                }`;
+                card.innerHTML = `
+                    <div class="bg-white rounded overflow-hidden flex items-center justify-center">
+                        <canvas class="max-w-full h-auto block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between mt-1 px-0.5 text-[10px] text-slate-300">
+                        <span class="font-mono">第 ${i + 1} 頁</span>
+                        <div class="flex items-center gap-1">
+                            <button class="thumb-dup-btn hover:text-sky-400" title="複製頁面"><i class="fa-regular fa-copy"></i></button>
+                            <button class="thumb-del-btn hover:text-red-400" title="刪除頁面"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+                const canvas = card.querySelector('canvas');
+                const thumbScale = Math.max(0.25, (sidebarWidth - 40) / pData.width);
+                renderPageToCanvas(tab, pData, canvas, thumbScale);
+
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    tab.currentPageIdx = i;
+                    selectedObjId = null;
+                    updatePropertiesPanel();
+                    renderThumbnails();
+                    renderCurrentPage();
+                });
+                card.querySelector('.thumb-dup-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    pushUndo();
+                    const copy = JSON.parse(JSON.stringify(pData));
+                    copy.id = genId();
+                    tab.pages.splice(i + 1, 0, copy);
+                    tab.currentPageIdx = i + 1;
+                    renderThumbnails();
+                    renderCurrentPage();
+                });
+                card.querySelector('.thumb-del-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (tab.pages.length <= 1) return showToast('文件至少須保留 1 頁', 'warn');
+                    pushUndo();
+                    tab.pages.splice(i, 1);
+                    tab.currentPageIdx = Math.min(tab.currentPageIdx, tab.pages.length - 1);
+                    selectedObjId = null;
+                    updatePropertiesPanel();
+                    renderThumbnails();
+                    renderCurrentPage();
+                });
+
+                // 拖曳排序
+                card.addEventListener('dragstart', () => { draggedThumbIdx = i; });
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('drag-over');
+                });
+                card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('drag-over');
+                    if (draggedThumbIdx === null || draggedThumbIdx === i) return;
+                    pushUndo();
+                    const [moved] = tab.pages.splice(draggedThumbIdx, 1);
+                    tab.pages.splice(i, 0, moved);
+                    tab.currentPageIdx = i;
+                    draggedThumbIdx = null;
+                    renderThumbnails();
+                    renderCurrentPage();
+                });
+
+                list.appendChild(card);
+            }
+        }
+
+        async function renderPageToCanvas(tab, pData, canvas, scale) {
+            const ctx = canvas.getContext('2d');
+            if (pData.sourceIdx >= 0 && tab.sources[pData.sourceIdx]) {
+                const page = await tab.sources[pData.sourceIdx].pdfDoc.getPage(pData.sourcePageIdx + 1);
+                const vp = page.getViewport({ scale, rotation: (page.rotate + pData.rotation) % 360 });
+                canvas.width = vp.width;
+                canvas.height = vp.height;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            } else {
+                const rotated = pData.rotation % 180 !== 0;
+                canvas.width = (rotated ? pData.height : pData.width) * scale;
+                canvas.height = (rotated ? pData.width : pData.height) * scale;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            // 若有設定「既有浮水印淡色漂白」，將淺色像素洗白為純白
+            if (pData.cleanWatermarkThreshold) {
+                const thr = pData.cleanWatermarkThreshold;
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+                    if (lum >= thr) {
+                        d[i] = 255;
+                        d[i + 1] = 255;
+                        d[i + 2] = 255;
+                    }
+                }
+                ctx.putImageData(imgData, 0, 0);
+            }
+        }
+
+        async function renderCurrentPage() {
+            const tab = getActiveTab();
+            const pData = getCurrentPage();
+            if (!tab || !pData) return;
+
+            const scale = tab.zoom * 1.2;
+            const pct = Math.round(tab.zoom * 100);
+            $('zoomLabel').textContent = `${pct}%`;
+            if ($('zoomSlider')) $('zoomSlider').value = pct;
+
+            const pdfCanvas = $('pdfCanvas');
+            await renderPageToCanvas(tab, pData, pdfCanvas, scale);
+
+            const drawCanvas = $('drawCanvas');
+            drawCanvas.width = pdfCanvas.width;
+            drawCanvas.height = pdfCanvas.height;
+
+            const stage = $('pageStage');
+            stage.style.width = `${pdfCanvas.width}px`;
+            stage.style.height = `${pdfCanvas.height}px`;
+
+            renderAnnotations();
+        }
+
+        function renderAnnotations() {
+            const layer = $('annotationLayer');
+            layer.innerHTML = '';
+            const pData = getCurrentPage();
+            if (!pData) return;
+
+            // 預覽浮水印
+            if (pData.watermark && pData.watermark.text) {
+                const wm = pData.watermark;
+                const wmWrap = document.createElement('div');
+                wmWrap.className = 'absolute inset-0 pointer-events-none overflow-hidden';
+                wmWrap.style.opacity = wm.opacity ?? 0.2;
+                wmWrap.style.color = wm.color || '#475569';
+                if (wm.mode === 'tile') {
+                    wmWrap.style.display = 'grid';
+                    wmWrap.style.gridTemplateColumns = 'repeat(3, 1fr)';
+                    wmWrap.style.gridTemplateRows = 'repeat(4, 1fr)';
+                    wmWrap.style.placeItems = 'center';
+                    for (let i = 0; i < 12; i++) {
+                        const s = document.createElement('span');
+                        s.textContent = wm.text;
+                        s.style.fontWeight = '700';
+                        s.style.fontSize = `${wm.size || 36}px`;
+                        s.style.whiteSpace = 'nowrap';
+                        s.style.transform = `rotate(${wm.angle ?? -30}deg)`;
+                        wmWrap.appendChild(s);
+                    }
+                } else {
+                    wmWrap.style.display = 'flex';
+                    wmWrap.style.alignItems = 'center';
+                    wmWrap.style.justifyContent = 'center';
+                    const s = document.createElement('span');
+                    s.textContent = wm.text;
+                    s.style.fontWeight = '700';
+                    s.style.fontSize = `${(wm.size || 36) * 1.4}px`;
+                    s.style.whiteSpace = 'nowrap';
+                    s.style.transform = `rotate(${wm.angle ?? -30}deg)`;
+                    wmWrap.appendChild(s);
+                }
+                layer.appendChild(wmWrap);
+            }
+
+            // 預覽頁碼
+            if (pData.pageNumber && pData.pageNumber.text) {
+                const pn = pData.pageNumber;
+                const pnEl = document.createElement('div');
+                pnEl.className = 'absolute pointer-events-none font-medium';
+                pnEl.textContent = pn.text;
+                pnEl.style.fontSize = `${pn.fontSize || 14}px`;
+                pnEl.style.color = pn.color || '#334155';
+                const pos = pn.position || 'bottom-center';
+                pnEl.style[pos.startsWith('top') ? 'top' : 'bottom'] = '16px';
+                if (pos.endsWith('left')) pnEl.style.left = '24px';
+                else if (pos.endsWith('right')) pnEl.style.right = '24px';
+                else { pnEl.style.left = '50%'; pnEl.style.transform = 'translateX(-50%)'; }
+                layer.appendChild(pnEl);
+            }
+
+            pData.annotations.forEach(obj => {
+                const el = document.createElement('div');
+                el.className = `annotation-item ${obj.id === selectedObjId ? 'selected' : ''}`;
+                el.style.left = `${obj.x}px`;
+                el.style.top = `${obj.y}px`;
+                el.style.width = `${obj.w}px`;
+                el.style.height = `${obj.h}px`;
+                el.style.transform = `rotate(${obj.rotation || 0}deg)`;
+                el.dataset.id = obj.id;
+
+                if (obj.type === 'text') {
+                    el.style.fontFamily = obj.fontFamily || "'Noto Sans TC', sans-serif";
+                    el.style.fontSize = `${obj.fontSize || 20}px`;
+                    el.style.color = obj.color || '#111827';
+                    el.style.fontWeight = obj.bold ? 'bold' : 'normal';
+                    el.style.fontStyle = obj.italic ? 'italic' : 'normal';
+                    el.style.backgroundColor = obj.bgTransparent ? 'transparent' : (obj.bgColor || '#fef08a');
+                    el.style.lineHeight = '1.25';
+                    el.style.padding = '2px 4px';
+                    el.style.whiteSpace = 'pre-wrap';
+                    el.textContent = obj.text || '雙擊編輯文字';
+                } else if (obj.type === 'image') {
+                    const img = document.createElement('img');
+                    img.src = obj.src;
+                    img.className = 'w-full h-full object-contain pointer-events-none';
+                    el.appendChild(img);
+                } else if (obj.type === 'rect') {
+                    el.style.backgroundColor = obj.color || '#fde047';
+                    el.style.opacity = obj.opacity ?? 0.45;
+                    el.style.borderRadius = '2px';
+                } else if (obj.type === 'label') {
+                    el.style.display = 'flex';
+                    el.style.alignItems = 'center';
+                    el.style.justifyContent = 'center';
+                    el.style.fontWeight = '700';
+                    el.style.fontSize = `${obj.fontSize || 16}px`;
+                    el.style.letterSpacing = '0.04em';
+                    el.textContent = obj.text || '標籤';
+                    const color = obj.color || '#15803d';
+                    if (obj.labelStyle === 'stamp') {
+                        el.style.border = `3px solid ${color}`;
+                        el.style.color = color;
+                        el.style.backgroundColor = 'rgba(255,255,255,0.85)';
+                        el.style.borderRadius = '6px';
+                    } else if (obj.labelStyle === 'sticky') {
+                        el.style.backgroundColor = '#fef08a';
+                        el.style.color = '#1e293b';
+                        el.style.borderLeft = `5px solid ${color}`;
+                        el.style.borderRadius = '4px';
+                        el.style.boxShadow = '0 4px 10px rgba(0,0,0,0.18)';
+                    } else if (obj.labelStyle === 'outline') {
+                        el.style.border = `2px dashed ${color}`;
+                        el.style.color = color;
+                        el.style.backgroundColor = 'rgba(255,255,255,0.75)';
+                        el.style.borderRadius = '8px';
+                    } else {
+                        el.style.backgroundColor = color;
+                        el.style.color = '#ffffff';
+                        el.style.borderRadius = '9999px';
+                        el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.2)';
+                    }
+                }
+
+                const handle = document.createElement('div');
+                handle.className = 'resize-handle';
+                el.appendChild(handle);
+
+                el.addEventListener('pointerdown', (e) => {
+                    if (currentTool !== 'select') return;
+                    e.stopPropagation();
+                    selectedObjId = obj.id;
+                    updatePropertiesPanel();
+                    document.querySelectorAll('.annotation-item').forEach(node => {
+                        node.classList.toggle('selected', node.dataset.id === selectedObjId);
+                    });
+
+                    const isResize = e.target.classList.contains('resize-handle');
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const origX = obj.x, origY = obj.y, origW = obj.w, origH = obj.h;
+                    let moved = false;
+
+                    const onMove = (ev) => {
+                        const dx = ev.clientX - startX;
+                        const dy = ev.clientY - startY;
+                        if (!moved && (Math.abs(dx) > 2 || Math.abs(dy) > 2)) {
+                            pushUndo();
+                            moved = true;
+                        }
+                        if (isResize) {
+                            obj.w = Math.max(24, origW + dx);
+                            obj.h = Math.max(20, origH + dy);
+                            el.style.width = `${obj.w}px`;
+                            el.style.height = `${obj.h}px`;
+                        } else {
+                            obj.x = origX + dx;
+                            obj.y = origY + dy;
+                            el.style.left = `${obj.x}px`;
+                            el.style.top = `${obj.y}px`;
+                        }
+                    };
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                });
+
+                layer.appendChild(el);
+            });
+        }
+
+        // ====== 工具切換與畫布互動 ======
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                const active = btn.dataset.tool === tool;
+                btn.classList.toggle('bg-blue-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+            const drawCanvas = $('drawCanvas');
+            if (tool === 'draw') {
+                drawCanvas.classList.remove('pointer-events-none', 'z-10');
+                drawCanvas.classList.add('z-30', 'cursor-crosshair');
+            } else {
+                drawCanvas.classList.add('pointer-events-none', 'z-10');
+                drawCanvas.classList.remove('z-30', 'cursor-crosshair');
+            }
+            $('drawOptionsBar').classList.toggle('hidden', tool !== 'draw');
+            $('drawOptionsBar').classList.toggle('flex', tool === 'draw');
+            $('annotationLayer').style.cursor = (tool === 'text' || tool === 'rect' || tool === 'label') ? 'crosshair' : 'default';
+        }
+        document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => setTool(btn.dataset.tool)));
+
+        // 點擊畫布新增文字或矩形遮罩
+        $('annotationLayer').addEventListener('pointerdown', (e) => {
+            if (e.target !== $('annotationLayer')) return;
+            const pData = getCurrentPage();
+            if (!pData) return;
+            const rect = $('annotationLayer').getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            if (currentTool === 'select') {
+                selectedObjId = null;
+                updatePropertiesPanel();
+                renderAnnotations();
+            } else if (currentTool === 'text') {
+                pushUndo();
+                const obj = {
+                    id: genId(), type: 'text', x, y, w: 180, h: 40, rotation: 0,
+                    text: '雙擊或於右側修改文字', fontFamily: "'Noto Sans TC', sans-serif",
+                    fontSize: 20, color: '#111827', bold: false, italic: false,
+                    bgTransparent: true, bgColor: '#fef08a'
+                };
+                pData.annotations.push(obj);
+                selectedObjId = obj.id;
+                setTool('select');
+                updatePropertiesPanel();
+                renderAnnotations();
+            } else if (currentTool === 'rect') {
+                pushUndo();
+                const obj = {
+                    id: genId(), type: 'rect', x, y, w: 160, h: 40, rotation: 0,
+                    color: '#fde047', opacity: 0.45
+                };
+                pData.annotations.push(obj);
+                selectedObjId = obj.id;
+                setTool('select');
+                updatePropertiesPanel();
+                renderAnnotations();
+            } else if (currentTool === 'label') {
+                pushUndo();
+                const obj = {
+                    id: genId(), type: 'label', x, y, w: 110, h: 36, rotation: 0,
+                    text: '已審核', labelStyle: 'pill', color: '#15803d', fontSize: 16
+                };
+                pData.annotations.push(obj);
+                selectedObjId = obj.id;
+                setTool('select');
+                updatePropertiesPanel();
+                renderAnnotations();
+                showToast('已貼上標籤！可於右側面板修改文字與樣式', 'success');
+            }
+        });
+
+        // 手繪畫筆繪製事件
+        (function setupDrawCanvas() {
+            const c = $('drawCanvas');
+            let isDrawing = false;
+            let pts = [];
+            c.addEventListener('pointerdown', (e) => {
+                if (currentTool !== 'draw') return;
+                isDrawing = true;
+                pts = [];
+                const rect = c.getBoundingClientRect();
+                const ctx = c.getContext('2d');
+                ctx.strokeStyle = $('drawColorInput').value;
+                ctx.lineWidth = Number($('drawWidthInput').value);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                ctx.moveTo(x, y);
+                pts.push({ x, y });
+            });
+            c.addEventListener('pointermove', (e) => {
+                if (!isDrawing) return;
+                const rect = c.getBoundingClientRect();
+                const ctx = c.getContext('2d');
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                pts.push({ x, y });
+            });
+            window.addEventListener('pointerup', () => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                const pData = getCurrentPage();
+                const ctx = c.getContext('2d');
+                if (pData && pts.length > 1) {
+                    const pad = 12;
+                    const minX = Math.max(0, Math.min(...pts.map(p => p.x)) - pad);
+                    const minY = Math.max(0, Math.min(...pts.map(p => p.y)) - pad);
+                    const maxX = Math.min(c.width, Math.max(...pts.map(p => p.x)) + pad);
+                    const maxY = Math.min(c.height, Math.max(...pts.map(p => p.y)) + pad);
+                    const tmp = document.createElement('canvas');
+                    tmp.width = Math.max(10, maxX - minX);
+                    tmp.height = Math.max(10, maxY - minY);
+                    tmp.getContext('2d').drawImage(c, minX, minY, tmp.width, tmp.height, 0, 0, tmp.width, tmp.height);
+
+                    pushUndo();
+                    pData.annotations.push({
+                        id: genId(), type: 'image',
+                        x: minX, y: minY, w: tmp.width, h: tmp.height, rotation: 0,
+                        src: tmp.toDataURL('image/png')
+                    });
+                    renderAnnotations();
+                }
+                ctx.clearRect(0, 0, c.width, c.height);
+            });
+            $('drawWidthInput').addEventListener('input', (e) => { $('drawWidthLabel').textContent = e.target.value; });
+        })();
+
+        // ====== 右側屬性面板同步 ======
+        function updatePropertiesPanel() {
+            const pData = getCurrentPage();
+            const obj = pData ? pData.annotations.find(a => a.id === selectedObjId) : null;
+            $('noSelectionHint').classList.toggle('hidden', !!obj);
+            $('selectionProps').classList.toggle('hidden', !obj);
+            if (!obj) return;
+
+            $('propRotation').value = obj.rotation || 0;
+            $('propRotationVal').textContent = `${obj.rotation || 0}°`;
+            $('textOnlyProps').classList.toggle('hidden', obj.type !== 'text');
+            $('rectOnlyProps').classList.toggle('hidden', obj.type !== 'rect');
+            $('labelOnlyProps').classList.toggle('hidden', obj.type !== 'label');
+
+            if (obj.type === 'text') {
+                $('propTextContent').value = obj.text || '';
+                $('propFontFamily').value = obj.fontFamily || "'Noto Sans TC', sans-serif";
+                $('propFontSize').value = obj.fontSize || 20;
+                $('propTextColor').value = obj.color || '#111827';
+                $('propBgTransparent').checked = !!obj.bgTransparent;
+                $('propBgColor').value = obj.bgColor || '#fef08a';
+                $('propBoldBtn').classList.toggle('bg-blue-600', !!obj.bold);
+                $('propItalicBtn').classList.toggle('bg-blue-600', !!obj.italic);
+            } else if (obj.type === 'rect') {
+                $('propRectColor').value = obj.color || '#fde047';
+                $('propRectOpacity').value = Math.round((obj.opacity ?? 0.45) * 100);
+                $('propRectOpacityVal').textContent = `${$('propRectOpacity').value}%`;
+            } else if (obj.type === 'label') {
+                $('propLabelText').value = obj.text || '';
+                $('propLabelStyle').value = obj.labelStyle || 'pill';
+                $('propLabelFontSize').value = obj.fontSize || 16;
+                $('propLabelColor').value = obj.color || '#15803d';
+            }
+        }
+        function getSelectedObj() {
+            const pData = getCurrentPage();
+            return pData ? pData.annotations.find(a => a.id === selectedObjId) : null;
+        }
+        $('propRotation').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.rotation = Number(e.target.value);
+            $('propRotationVal').textContent = `${obj.rotation}°`;
+            renderAnnotations();
+        });
+        $('propTextContent').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.text = e.target.value; renderAnnotations();
+        });
+        $('propFontFamily').addEventListener('change', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.fontFamily = e.target.value; renderAnnotations();
+        });
+        $('propFontSize').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.fontSize = Number(e.target.value); renderAnnotations();
+        });
+        $('propTextColor').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.color = e.target.value; renderAnnotations();
+        });
+        $('propBoldBtn').addEventListener('click', () => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.bold = !obj.bold; updatePropertiesPanel(); renderAnnotations();
+        });
+        $('propItalicBtn').addEventListener('click', () => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.italic = !obj.italic; updatePropertiesPanel(); renderAnnotations();
+        });
+        $('propBgTransparent').addEventListener('change', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.bgTransparent = e.target.checked; renderAnnotations();
+        });
+        $('propBgColor').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.bgColor = e.target.value; renderAnnotations();
+        });
+        $('propRectColor').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.color = e.target.value; renderAnnotations();
+        });
+        $('propRectOpacity').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.opacity = Number(e.target.value) / 100;
+            $('propRectOpacityVal').textContent = `${e.target.value}%`;
+            renderAnnotations();
+        });
+        $('propLabelText').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.text = e.target.value; renderAnnotations();
+        });
+        $('propLabelStyle').addEventListener('change', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.labelStyle = e.target.value; renderAnnotations();
+        });
+        $('propLabelFontSize').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.fontSize = Number(e.target.value); renderAnnotations();
+        });
+        $('propLabelColor').addEventListener('input', (e) => {
+            const obj = getSelectedObj(); if (!obj) return;
+            obj.color = e.target.value; renderAnnotations();
+        });
+        document.querySelectorAll('#propLabelPresets button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const obj = getSelectedObj(); if (!obj || obj.type !== 'label') return;
+                obj.text = btn.dataset.label;
+                obj.color = btn.dataset.color;
+                updatePropertiesPanel();
+                renderAnnotations();
+            });
+        });
+        $('deleteSelectedObjBtn').addEventListener('click', () => {
+            const pData = getCurrentPage();
+            if (!pData || !selectedObjId) return;
+            pushUndo();
+            pData.annotations = pData.annotations.filter(a => a.id !== selectedObjId);
+            selectedObjId = null;
+            updatePropertiesPanel();
+            renderAnnotations();
+        });
+
+        // ====== 復原 / 重做 / 旋轉 / 縮放 ======
+        function undo() {
+            const tab = getActiveTab();
+            if (!tab || !tab.undoStack.length) return showToast('已無可復原的步驟', 'info');
+            tab.redoStack.push({ pages: clonePagesState(tab.pages), currentPageIdx: tab.currentPageIdx });
+            const prev = tab.undoStack.pop();
+            tab.pages = prev.pages;
+            tab.currentPageIdx = Math.min(prev.currentPageIdx, tab.pages.length - 1);
+            selectedObjId = null;
+            updatePropertiesPanel();
+            renderThumbnails();
+            renderCurrentPage();
+        }
+        function redo() {
+            const tab = getActiveTab();
+            if (!tab || !tab.redoStack.length) return showToast('已無可重做的步驟', 'info');
+            tab.undoStack.push({ pages: clonePagesState(tab.pages), currentPageIdx: tab.currentPageIdx });
+            const next = tab.redoStack.pop();
+            tab.pages = next.pages;
+            tab.currentPageIdx = Math.min(next.currentPageIdx, tab.pages.length - 1);
+            selectedObjId = null;
+            updatePropertiesPanel();
+            renderThumbnails();
+            renderCurrentPage();
+        }
+        $('undoBtn').addEventListener('click', undo);
+        $('redoBtn').addEventListener('click', redo);
+
+        $('rotateLeftBtn').addEventListener('click', () => {
+            const p = getCurrentPage(); if (!p) return;
+            pushUndo(); p.rotation = (p.rotation + 270) % 360;
+            renderThumbnails(); renderCurrentPage();
+        });
+        $('rotateRightBtn').addEventListener('click', () => {
+            const p = getCurrentPage(); if (!p) return;
+            pushUndo(); p.rotation = (p.rotation + 90) % 360;
+            renderThumbnails(); renderCurrentPage();
+        });
+        $('rotate180Btn').addEventListener('click', () => {
+            const p = getCurrentPage(); if (!p) return;
+            pushUndo(); p.rotation = (p.rotation + 180) % 360;
+            renderThumbnails(); renderCurrentPage();
+        });
+        $('rotateAllRightBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            pushUndo(); tab.pages.forEach(p => { p.rotation = (p.rotation + 90) % 360; });
+            renderThumbnails(); renderCurrentPage();
+            showToast('已將全部頁面右轉 90°', 'success');
+        });
+
+        $('zoomInBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            tab.zoom = Math.min(3.0, +(tab.zoom + 0.1).toFixed(2)); renderCurrentPage();
+        });
+        $('zoomOutBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            tab.zoom = Math.max(0.1, +(tab.zoom - 0.1).toFixed(2)); renderCurrentPage();
+        });
+        $('zoomSlider').addEventListener('input', (e) => {
+            const tab = getActiveTab(); if (!tab) return;
+            tab.zoom = Number(e.target.value) / 100;
+            renderCurrentPage();
+        });
+        $('fitPageBtn').addEventListener('click', () => {
+            const tab = getActiveTab();
+            const pData = getCurrentPage();
+            if (!tab || !pData) return;
+            const vp = $('canvasViewport');
+            const rotated = pData.rotation % 180 !== 0;
+            const pw = rotated ? pData.height : pData.width;
+            const ph = rotated ? pData.width : pData.height;
+            const availW = Math.max(100, vp.clientWidth - 64);
+            const availH = Math.max(100, vp.clientHeight - 64);
+            const fitScale = Math.min(availW / pw, availH / ph);
+            tab.zoom = Math.max(0.1, Math.min(3.0, fitScale / 1.2));
+            renderCurrentPage();
+            showToast(`已調整為全頁合適比例（${Math.round(tab.zoom * 100)}%）`, 'info');
+        });
+        $('addBlankPageBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            pushUndo();
+            tab.pages.splice(tab.currentPageIdx + 1, 0, {
+                id: genId(), sourceIdx: -1, sourcePageIdx: -1, rotation: 0, width: 595, height: 842, annotations: []
+            });
+            tab.currentPageIdx++;
+            renderThumbnails(); renderCurrentPage();
+        });
+
+        // 鍵盤快捷鍵
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) redo(); else undo();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                e.preventDefault(); redo();
+            } else if (e.key === 'Delete' && selectedObjId) {
+                $('deleteSelectedObjBtn').click();
+            } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+                const tab = getActiveTab();
+                if (!tab || tab.pages.length <= 1) return;
+                e.preventDefault();
+                goToPage(tab.currentPageIdx + (e.key === 'PageDown' ? 1 : -1), e.key === 'PageDown' ? 'top' : 'bottom');
+            }
+        });
+
+        // ====== 主視窗滾輪自動切換上下頁 ======
+        let pageWheelLock = false;
+        async function goToPage(targetIdx, scrollPos = 'top') {
+            const tab = getActiveTab();
+            if (!tab) return;
+            const clamped = Math.max(0, Math.min(tab.pages.length - 1, targetIdx));
+            if (clamped === tab.currentPageIdx) return;
+
+            tab.currentPageIdx = clamped;
+            selectedObjId = null;
+            updatePropertiesPanel();
+            renderThumbnails();
+            await renderCurrentPage();
+
+            const vp = $('canvasViewport');
+            if (scrollPos === 'bottom') {
+                vp.scrollTop = vp.scrollHeight;
+            } else {
+                vp.scrollTop = 0;
+            }
+            showToast(`第 ${clamped + 1} / ${tab.pages.length} 頁`, 'info');
+        }
+
+        $('canvasViewport').addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) return; // 保留 Ctrl+滾輪等瀏覽器縮放行為
+            const tab = getActiveTab();
+            if (!tab || tab.pages.length <= 1 || pageWheelLock) return;
+
+            const vp = $('canvasViewport');
+            const atBottom = vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2;
+            const atTop = vp.scrollTop <= 2;
+
+            if (e.deltaY > 0 && atBottom && tab.currentPageIdx < tab.pages.length - 1) {
+                e.preventDefault();
+                pageWheelLock = true;
+                goToPage(tab.currentPageIdx + 1, 'top').finally(() => {
+                    setTimeout(() => { pageWheelLock = false; }, 350);
+                });
+            } else if (e.deltaY < 0 && atTop && tab.currentPageIdx > 0) {
+                e.preventDefault();
+                pageWheelLock = true;
+                goToPage(tab.currentPageIdx - 1, 'bottom').finally(() => {
+                    setTimeout(() => { pageWheelLock = false; }, 350);
+                });
+            }
+        }, { passive: false });
+
+        // ====== 左側縮圖側邊欄分隔線拖曳 ======
+        (function setupSidebarResizer() {
+            const resizer = $('sidebarResizer');
+            const sidebar = $('thumbnailSidebar');
+            let dragging = false;
+            resizer.addEventListener('pointerdown', (e) => { dragging = true; e.preventDefault(); });
+            window.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                sidebarWidth = Math.max(150, Math.min(480, e.clientX));
+                sidebar.style.width = `${sidebarWidth}px`;
+            });
+            window.addEventListener('pointerup', () => {
+                if (!dragging) return;
+                dragging = false;
+                if (getActiveTab()) renderThumbnails();
+            });
+        })();
+
+        // ====== 手寫簽名板（含個人常用簽名儲存） ======
+        let sigColor = '#111827';
+        const SAVED_SIG_KEY = 'pdf_editor_saved_signatures';
+
+        function loadSavedSignatures() {
+            try {
+                const raw = localStorage.getItem(SAVED_SIG_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+        function saveSavedSignatures(list) {
+            try {
+                localStorage.setItem(SAVED_SIG_KEY, JSON.stringify(list));
+            } catch {
+                showToast('儲存空間已滿，無法新增簽名', 'error');
+            }
+        }
+        function renderSavedSignatures() {
+            const list = loadSavedSignatures();
+            const container = $('savedSigList');
+            const badge = $('savedSigCount');
+            if (!container || !badge) return;
+            badge.textContent = `${list.length} 組`;
+            container.innerHTML = '';
+
+            if (!list.length) {
+                container.innerHTML = '<div class="col-span-3 text-[11px] text-slate-500 text-center py-2">尚未儲存任何簽名</div>';
+                return;
+            }
+            list.forEach((dataUrl, idx) => {
+                const card = document.createElement('div');
+                card.className = 'relative group bg-white rounded-lg border border-slate-600 p-1 h-14 flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-blue-500 transition';
+                card.innerHTML = `
+                    <img src="${dataUrl}" class="max-w-full max-h-full object-contain pointer-events-none" alt="簽名 ${idx + 1}" />
+                    <button class="del-sig-btn hidden group-hover:flex absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 hover:bg-red-500 text-white items-center justify-center text-[9px] shadow" title="刪除此簽名">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.del-sig-btn')) return;
+                    const pageData = getCurrentPage();
+                    if (!pageData) return;
+                    pushUndo();
+                    pageData.annotations.push({
+                        id: genId(), type: 'image',
+                        x: 80, y: 80, w: 180, h: 80, rotation: 0,
+                        src: dataUrl
+                    });
+                    $('signatureModal').classList.add('hidden');
+                    $('signatureModal').classList.remove('flex');
+                    renderAnnotations();
+                    showToast('已插入常用簽名', 'success');
+                });
+                card.querySelector('.del-sig-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const updated = loadSavedSignatures();
+                    updated.splice(idx, 1);
+                    saveSavedSignatures(updated);
+                    renderSavedSignatures();
+                    showToast('已刪除該筆常用簽名', 'info');
+                });
+                container.appendChild(card);
+            });
+        }
+        function isCanvasBlank(canvas) {
+            const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 0) return false;
+            return true;
+        }
+        function clearSignature() {
+            const c = $('signatureCanvas');
+            c.getContext('2d').clearRect(0, 0, c.width, c.height);
+        }
+        (function setupSignaturePad() {
+            const c = $('signatureCanvas');
+            let drawing = false;
+            const syncSize = () => {
+                const rect = c.getBoundingClientRect();
+                if (rect.width > 0) { c.width = rect.width; c.height = rect.height; }
+            };
+            const getPos = (e) => {
+                const rect = c.getBoundingClientRect();
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            };
+            c.addEventListener('pointerdown', (e) => {
+                drawing = true;
+                const ctx = c.getContext('2d');
+                ctx.strokeStyle = sigColor; ctx.lineWidth = 3;
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+            });
+            c.addEventListener('pointermove', (e) => {
+                if (!drawing) return;
+                const ctx = c.getContext('2d');
+                const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+            });
+            window.addEventListener('pointerup', () => { drawing = false; });
+
+            const closeSigModal = () => {
+                $('signatureModal').classList.add('hidden');
+                $('signatureModal').classList.remove('flex');
+            };
+            $('openSignatureBtn').addEventListener('click', () => {
+                if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+                $('signatureModal').classList.remove('hidden');
+                $('signatureModal').classList.add('flex');
+                setTimeout(() => { syncSize(); renderSavedSignatures(); }, 20);
+            });
+            $('closeSignatureModalBtn').addEventListener('click', closeSigModal);
+            $('cancelSigBtn').addEventListener('click', closeSigModal);
+            document.querySelectorAll('.sig-color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    sigColor = btn.dataset.sigColor;
+                    document.querySelectorAll('.sig-color-btn').forEach(b => b.classList.remove('border-blue-400'));
+                    btn.classList.add('border-blue-400');
+                });
+            });
+            $('saveSigBtn').addEventListener('click', () => {
+                if (isCanvasBlank(c)) return showToast('請先在畫布上簽名再儲存', 'warn');
+                const list = loadSavedSignatures();
+                list.unshift(c.toDataURL('image/png'));
+                if (list.length > 9) list.pop();
+                saveSavedSignatures(list);
+                renderSavedSignatures();
+                showToast('已儲存至常用簽名！', 'success');
+            });
+            $('clearSigBtn').addEventListener('click', clearSignature);
+            $('insertSigBtn').addEventListener('click', () => {
+                if (isCanvasBlank(c)) return showToast('請先在畫布上簽名', 'warn');
+                const pData = getCurrentPage(); if (!pData) return;
+                pushUndo();
+                pData.annotations.push({
+                    id: genId(), type: 'image',
+                    x: 80, y: 80, w: 180, h: 80, rotation: 0,
+                    src: c.toDataURL('image/png')
+                });
+                closeSigModal();
+                renderAnnotations();
+                showToast('已插入簽名', 'success');
+            });
+        })();
+
+        // ====== 合成單頁與標註到 Canvas（供壓縮匯出與 OCR 使用） ======
+        async function compositePageToCanvas(tab, pData, scale = 1.5, grayscale = false) {
+            const canvas = document.createElement('canvas');
+            await renderPageToCanvas(tab, pData, canvas, scale);
+            const ctx = canvas.getContext('2d');
+            const ratio = scale / (tab.zoom * 1.2);
+
+            // 合成浮水印
+            if (pData.watermark && pData.watermark.text) {
+                const wm = pData.watermark;
+                ctx.save();
+                ctx.globalAlpha = wm.opacity ?? 0.2;
+                ctx.fillStyle = wm.color || '#475569';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const rad = ((wm.angle ?? -30) * Math.PI) / 180;
+                if (wm.mode === 'tile') {
+                    const fs = (wm.size || 36) * ratio;
+                    ctx.font = `700 ${fs}px 'Noto Sans TC', sans-serif`;
+                    const cols = 3, rows = 4;
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            ctx.save();
+                            ctx.translate(((c + 0.5) / cols) * canvas.width, ((r + 0.5) / rows) * canvas.height);
+                            ctx.rotate(rad);
+                            ctx.fillText(wm.text, 0, 0);
+                            ctx.restore();
+                        }
+                    }
+                } else {
+                    const fs = (wm.size || 36) * 1.4 * ratio;
+                    ctx.font = `700 ${fs}px 'Noto Sans TC', sans-serif`;
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.rotate(rad);
+                    ctx.fillText(wm.text, 0, 0);
+                }
+                ctx.restore();
+            }
+
+            // 合成頁碼
+            if (pData.pageNumber && pData.pageNumber.text) {
+                const pn = pData.pageNumber;
+                const fs = (pn.fontSize || 14) * ratio;
+                ctx.save();
+                ctx.font = `500 ${fs}px 'Noto Sans TC', sans-serif`;
+                ctx.fillStyle = pn.color || '#334155';
+                const pos = pn.position || 'bottom-center';
+                const y = pos.startsWith('top') ? 18 * ratio : canvas.height - 18 * ratio;
+                let x = canvas.width / 2;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = pos.startsWith('top') ? 'top' : 'bottom';
+                if (pos.endsWith('left')) { x = 24 * ratio; ctx.textAlign = 'left'; }
+                else if (pos.endsWith('right')) { x = canvas.width - 24 * ratio; ctx.textAlign = 'right'; }
+                ctx.fillText(pn.text, x, y);
+                ctx.restore();
+            }
+
+            for (const obj of pData.annotations) {
+                ctx.save();
+                const cx = (obj.x + (obj.w || 0) / 2) * ratio;
+                const cy = (obj.y + (obj.h || 0) / 2) * ratio;
+                ctx.translate(cx, cy);
+                ctx.rotate(((obj.rotation || 0) * Math.PI) / 180);
+
+                if (obj.type === 'rect') {
+                    ctx.globalAlpha = obj.opacity ?? 0.45;
+                    ctx.fillStyle = obj.color || '#fde047';
+                    ctx.fillRect((-obj.w * ratio) / 2, (-obj.h * ratio) / 2, obj.w * ratio, obj.h * ratio);
+                } else if (obj.type === 'text') {
+                    const fs = (obj.fontSize || 20) * ratio;
+                    ctx.font = `${obj.italic ? 'italic ' : ''}${obj.bold ? 'bold ' : ''}${fs}px ${obj.fontFamily || 'sans-serif'}`;
+                    ctx.textBaseline = 'top';
+                    const lines = String(obj.text || '').split('\n');
+                    if (!obj.bgTransparent) {
+                        ctx.fillStyle = obj.bgColor || '#fef08a';
+                        ctx.fillRect((-obj.w * ratio) / 2, (-obj.h * ratio) / 2, obj.w * ratio, lines.length * fs * 1.3);
+                    }
+                    ctx.fillStyle = obj.color || '#111827';
+                    lines.forEach((line, li) => {
+                        ctx.fillText(line, (-obj.w * ratio) / 2 + 4, (-obj.h * ratio) / 2 + li * fs * 1.25);
+                    });
+                } else if (obj.type === 'image') {
+                    await new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            ctx.drawImage(img, (-obj.w * ratio) / 2, (-obj.h * ratio) / 2, obj.w * ratio, obj.h * ratio);
+                            resolve();
+                        };
+                        img.onerror = resolve;
+                        img.src = obj.src;
+                    });
+                } else if (obj.type === 'label') {
+                    const rw = obj.w * ratio;
+                    const rh = obj.h * ratio;
+                    const color = obj.color || '#15803d';
+                    const fs = (obj.fontSize || 16) * ratio;
+                    const rad = obj.labelStyle === 'pill' ? rh / 2 : (obj.labelStyle === 'outline' ? 8 * ratio : 6 * ratio);
+
+                    ctx.beginPath();
+                    ctx.roundRect(-rw / 2, -rh / 2, rw, rh, rad);
+                    if (obj.labelStyle === 'stamp') {
+                        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                        ctx.fill();
+                        ctx.lineWidth = 3 * ratio;
+                        ctx.strokeStyle = color;
+                        ctx.stroke();
+                    } else if (obj.labelStyle === 'sticky') {
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fill();
+                        ctx.fillStyle = color;
+                        ctx.fillRect(-rw / 2, -rh / 2, 5 * ratio, rh);
+                    } else if (obj.labelStyle === 'outline') {
+                        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                        ctx.fill();
+                        ctx.setLineDash([6 * ratio, 4 * ratio]);
+                        ctx.lineWidth = 2 * ratio;
+                        ctx.strokeStyle = color;
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    } else {
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                    }
+
+                    ctx.font = `700 ${fs}px 'Noto Sans TC', sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = obj.labelStyle === 'sticky' ? '#1e293b' : (obj.labelStyle === 'pill' ? '#ffffff' : color);
+                    ctx.fillText(obj.text || '標籤', 0, 0);
+                }
+                ctx.restore();
+            }
+
+            if (grayscale) {
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    const g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+                    d[i] = d[i + 1] = d[i + 2] = g;
+                }
+                ctx.putImageData(imgData, 0, 0);
+            }
+            return canvas;
+        }
+
+        // ====== 一般匯出 PDF ======
+        async function exportCurrentPdf() {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            try {
+                const outDoc = await PDFLib.PDFDocument.create();
+                for (const pData of tab.pages) {
+                    const hasOverlay = pData.annotations.length > 0 || !!pData.watermark || !!pData.pageNumber || !!pData.cleanWatermarkThreshold;
+                    if (pData.sourceIdx >= 0 && !hasOverlay) {
+                        const srcDoc = await PDFLib.PDFDocument.load(tab.sources[pData.sourceIdx].bytes);
+                        const [copied] = await outDoc.copyPages(srcDoc, [pData.sourcePageIdx]);
+                        copied.setRotation(PDFLib.degrees((copied.getRotation().angle + pData.rotation) % 360));
+                        outDoc.addPage(copied);
+                    } else {
+                        const canvas = await compositePageToCanvas(tab, pData, 2, false);
+                        const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.92));
+                        const img = await outDoc.embedJpg(jpgBytes);
+                        const page = outDoc.addPage([pData.width, pData.height]);
+                        page.drawImage(img, { x: 0, y: 0, width: pData.width, height: pData.height });
+                    }
+                }
+                const pdfBytes = await outDoc.save();
+                triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), tab.name.replace(/\.pdf$/i, '') + '_edited.pdf');
+                tab.dirty = false;
+                renderTabBar();
+                showToast('PDF 匯出成功！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`匯出失敗：${err.message}`, 'error');
+            }
+        }
+
+        // ====== 壓縮匯出 PDF ======
+        let compressPreset = 'screen';
+        const COMPRESS_PRESETS = {
+            extreme: { dpi: 96, quality: 55 },
+            screen: { dpi: 120, quality: 70 },
+            print: { dpi: 150, quality: 82 },
+            lossless: { dpi: 0, quality: 100 }
+        };
+        function openExportModal() {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('compressPageCount').textContent = tab.pages.length;
+            $('compressProgressWrap').classList.add('hidden');
+            $('compressResultBox').classList.add('hidden');
+            $('compressModal').classList.remove('hidden');
+            $('compressModal').classList.add('flex');
+        }
+        const closeCompressModal = () => {
+            $('compressModal').classList.add('hidden');
+            $('compressModal').classList.remove('flex');
+        };
+        $('closeCompressModalBtn').addEventListener('click', closeCompressModal);
+        $('cancelCompressBtn').addEventListener('click', closeCompressModal);
+
+        document.querySelectorAll('.compress-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                compressPreset = btn.dataset.preset;
+                document.querySelectorAll('.compress-preset-btn').forEach(b => {
+                    b.classList.remove('border-2', 'border-blue-500', 'bg-blue-600/15');
+                    b.classList.add('border', 'border-slate-700', 'bg-slate-800');
+                });
+                btn.classList.remove('border', 'border-slate-700', 'bg-slate-800');
+                btn.classList.add('border-2', 'border-blue-500', 'bg-blue-600/15');
+
+                const p = COMPRESS_PRESETS[compressPreset];
+                $('compressSliders').classList.toggle('hidden', compressPreset === 'lossless');
+                if (compressPreset !== 'lossless') {
+                    $('compressDpi').value = p.dpi;
+                    $('compressDpiVal').textContent = `${p.dpi} DPI`;
+                    $('compressQuality').value = p.quality;
+                    $('compressQualityVal').textContent = `${p.quality}%`;
+                }
+            });
+        });
+        $('compressDpi').addEventListener('input', (e) => { $('compressDpiVal').textContent = `${e.target.value} DPI`; });
+        $('compressQuality').addEventListener('input', (e) => { $('compressQualityVal').textContent = `${e.target.value}%`; });
+
+        $('startCompressExportBtn').addEventListener('click', async () => {
+            const tab = getActiveTab();
+            if (!tab) return;
+            if (compressPreset === 'lossless') {
+                closeCompressModal();
+                return exportCurrentPdf();
+            }
+            const btn = $('startCompressExportBtn');
+            btn.disabled = true;
+            $('compressProgressWrap').classList.remove('hidden');
+            $('compressResultBox').classList.add('hidden');
+
+            try {
+                const dpi = Number($('compressDpi').value);
+                const quality = Number($('compressQuality').value) / 100;
+                const grayscale = $('compressGrayscale').checked;
+                const scale = dpi / 72;
+                const outDoc = await PDFLib.PDFDocument.create();
+
+                for (let i = 0; i < tab.pages.length; i++) {
+                    $('compressStatusText').textContent = `正在壓縮第 ${i + 1} / ${tab.pages.length} 頁...`;
+                    const pct = Math.round(((i) / tab.pages.length) * 100);
+                    $('compressPctText').textContent = `${pct}%`;
+                    $('compressProgressBar').style.width = `${pct}%`;
+
+                    const pData = tab.pages[i];
+                    const canvas = await compositePageToCanvas(tab, pData, scale, grayscale);
+                    const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', quality));
+                    const img = await outDoc.embedJpg(jpgBytes);
+                    const rotated = pData.rotation % 180 !== 0;
+                    const pw = rotated ? pData.height : pData.width;
+                    const ph = rotated ? pData.width : pData.height;
+                    const page = outDoc.addPage([pw, ph]);
+                    page.drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+                }
+
+                $('compressPctText').textContent = '100%';
+                $('compressProgressBar').style.width = '100%';
+                $('compressStatusText').textContent = '壓縮完成，準備下載！';
+
+                const outBytes = await outDoc.save();
+                const origBytes = tab.sources.reduce((acc, s) => acc + (s.bytes ? s.bytes.byteLength : 0), 0);
+                const savedBytes = origBytes - outBytes.byteLength;
+                const pctSaved = origBytes > 0 ? ((savedBytes / origBytes) * 100).toFixed(1) : '0.0';
+
+                const box = $('compressResultBox');
+                box.classList.remove('hidden');
+                if (origBytes > 0 && savedBytes > 0) {
+                    box.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>原始大小 <strong>${formatBytes(origBytes)}</strong> → 壓縮後 <strong>${formatBytes(outBytes.byteLength)}</strong>，共省下 <strong>${formatBytes(savedBytes)}（${pctSaved}%）</strong>！`;
+                } else {
+                    box.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i>輸出大小 <strong>${formatBytes(outBytes.byteLength)}</strong>。原始檔案本就極小，若需更小請調降 DPI 或品質。`;
+                }
+
+                triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), tab.name.replace(/\.pdf$/i, '') + '_compressed.pdf');
+                tab.dirty = false;
+                renderTabBar();
+                showToast('壓縮 PDF 匯出成功！', 'success');
+            } catch (err) {
+                console.error(err);
+                $('compressStatusText').textContent = `壓縮失敗：${err.message}`;
+                showToast(`壓縮失敗：${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        // ====== 雙引擎 OCR 辨識 ======
+        const GEMINI_FREE_MODEL_CHAIN = [
+            'gemini-4-hydrogen',
+            'gemini-3.8-flash',
+            'gemini-3.6-flash',
+            'gemini-3-flash-preview',
+            'gemini-3.5-flash-lite',
+            'gemini-3.1-flash-lite'
+        ];
+        const savedGeminiKey = localStorage.getItem('pdf_editor_gemini_key');
+        if (savedGeminiKey) $('geminiApiKeyInput').value = savedGeminiKey;
+        $('geminiApiKeyInput').addEventListener('input', (e) => localStorage.setItem('pdf_editor_gemini_key', e.target.value.trim()));
+        $('ocrEngineSelect').addEventListener('change', (e) => {
+            $('geminiKeyWrap').classList.toggle('hidden', e.target.value !== 'gemini');
+        });
+        $('ocrPageScope').addEventListener('change', (e) => {
+            $('ocrCustomPagesWrap').classList.toggle('hidden', e.target.value !== 'custom');
+        });
+
+        function parseOcrPageIndices(totalPages) {
+            const scope = $('ocrPageScope').value;
+            if (scope === 'current') {
+                const tab = getActiveTab();
+                return tab ? [tab.currentPageIdx] : [];
+            }
+            if (scope === 'all') {
+                return Array.from({ length: totalPages }, (_, i) => i);
+            }
+            const raw = ($('ocrCustomPagesInput').value || '').trim();
+            if (!raw) throw new Error('請輸入要辨識的頁碼（例如 2 或 1-3,5）');
+            const set = new Set();
+            raw.split(/[,\s，]+/).forEach(part => {
+                if (!part) return;
+                if (part.includes('-')) {
+                    const [a, b] = part.split('-').map(n => parseInt(n, 10));
+                    if (!isNaN(a) && !isNaN(b)) {
+                        const start = Math.max(1, Math.min(a, b));
+                        const end = Math.min(totalPages, Math.max(a, b));
+                        for (let p = start; p <= end; p++) set.add(p - 1);
+                    }
+                } else {
+                    const p = parseInt(part, 10);
+                    if (!isNaN(p) && p >= 1 && p <= totalPages) set.add(p - 1);
+                }
+            });
+            const indices = Array.from(set).sort((a, b) => a - b);
+            if (!indices.length) throw new Error(`找不到有效的頁碼（請輸入 1 到 ${totalPages} 之間）`);
+            return indices;
+        }
+
+        $('ocrBtn').addEventListener('click', () => {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('ocrMaxPageHint').textContent = tab.pages.length;
+            $('ocrModal').classList.remove('hidden');
+            $('ocrModal').classList.add('flex');
+        });
+        $('closeOcrModalBtn').addEventListener('click', () => {
+            $('ocrModal').classList.add('hidden');
+            $('ocrModal').classList.remove('flex');
+        });
+
+        async function recognizeWithGemini(dataUrl, lang, apiKey) {
+            const base64 = dataUrl.split(',')[1];
+            const langHint = lang === 'chi_tra+eng' ? '務必使用繁體中文輸出（保留英文與數字），請勿夾雜簡體字。'
+                : lang === 'chi_sim+eng' ? '请使用简体中文输出（保留英文与数字）。'
+                : 'Preserve original language accurately.';
+            const prompt = `請完整辨識圖片中的所有文字與表格，並以乾淨的 HTML 輸出（不要加 \`\`\`html 圍欄，表格用 <table>）。${langHint}`;
+
+            let lastErr = null;
+            for (const model of GEMINI_FREE_MODEL_CHAIN) {
+                try {
+                    $('ocrStatusText').textContent = `嘗試使用 Gemini 模型：${model}...`;
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: prompt },
+                                    { inlineData: { mimeType: 'image/jpeg', data: base64 } }
+                                ]
+                            }]
+                        })
+                    });
+                    if (!resp.ok) {
+                        const errJson = await resp.json().catch(() => ({}));
+                        throw new Error(errJson.error?.message || `HTTP ${resp.status}`);
+                    }
+                    const data = await resp.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    if (text) return text.replace(/```html|```/g, '').trim();
+                } catch (err) {
+                    lastErr = err;
+                }
+            }
+            throw lastErr || new Error('所有 Gemini 模型皆無法回應');
+        }
+
+        $('runOcrBtn').addEventListener('click', async () => {
+            const tab = getActiveTab();
+            if (!tab) return;
+            const engine = $('ocrEngineSelect').value;
+            const lang = $('ocrLangSelect').value;
+            const btn = $('runOcrBtn');
+            btn.disabled = true;
+
+            try {
+                const indices = parseOcrPageIndices(tab.pages.length);
+                if (engine === 'gemini') {
+                    const key = $('geminiApiKeyInput').value.trim();
+                    if (!key) throw new Error('請先輸入 Gemini API Key，或改用離線 Tesseract.js 引擎');
+                }
+
+                $('ocrHtmlPreview').innerHTML = '';
+                const results = [];
+
+                for (let step = 0; step < indices.length; step++) {
+                    const pageIdx = indices[step];
+                    const pData = tab.pages[pageIdx];
+                    $('ocrStatusText').textContent = `正在辨識第 ${pageIdx + 1} 頁（${step + 1} / ${indices.length}）...`;
+                    const canvas = await compositePageToCanvas(tab, pData, 2, false);
+                    let html = '';
+
+                    if (engine === 'gemini') {
+                        const key = $('geminiApiKeyInput').value.trim();
+                        html = await recognizeWithGemini(canvas.toDataURL('image/jpeg', 0.9), lang, key);
+                    } else {
+                        const res = await Tesseract.recognize(canvas, lang, {
+                            logger: (m) => {
+                                if (m.status === 'recognizing text') {
+                                    $('ocrStatusText').textContent = `離線辨識第 ${pageIdx + 1} 頁（${step + 1}/${indices.length}）：${Math.round(m.progress * 100)}%`;
+                                }
+                            }
+                        });
+                        html = `<pre class="whitespace-pre-wrap font-sans">${escapeHtml(res.data.text || '')}</pre>`;
+                    }
+
+                    if (indices.length > 1) {
+                        results.push(`<div class="mb-4"><h4 class="font-bold text-purple-700 border-b border-slate-300 pb-1 mb-2">第 ${pageIdx + 1} 頁</h4>${html}</div>`);
+                    } else {
+                        results.push(html);
+                    }
+                    $('ocrHtmlPreview').innerHTML = results.join('');
+                }
+
+                $('ocrStatusText').textContent = `辨識完成（共 ${indices.length} 頁）！可於下方匯出 Word 或 TXT。`;
+                showToast(`OCR 辨識完成（共 ${indices.length} 頁）！`, 'success');
+            } catch (err) {
+                $('ocrStatusText').textContent = `辨識失敗：${err.message}`;
+                showToast(`OCR 失敗：${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        $('ocrExportTxtBtn').addEventListener('click', () => {
+            const txt = $('ocrHtmlPreview').innerText || '';
+            if (!txt.trim()) return showToast('目前沒有可匯出的辨識內容', 'warn');
+            triggerDownload(new Blob([txt], { type: 'text/plain;charset=utf-8' }), 'ocr_result.txt');
+        });
+        $('ocrExportDocBtn').addEventListener('click', () => {
+            const html = $('ocrHtmlPreview').innerHTML || '';
+            if (!html.trim()) return showToast('目前沒有可匯出的辨識內容', 'warn');
+            const doc = `<html><head><meta charset="utf-8"></head><body>${html}</body></html>`;
+            triggerDownload(new Blob([doc], { type: 'application/msword' }), 'ocr_result.doc');
+        });
+
+        // ====== 合併 PDF ======
+        $('mergePdfBtn').addEventListener('click', () => {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('mergePdfInput').click();
+        });
+        $('mergePdfInput').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            pendingMergeBytes = new Uint8Array(await file.arrayBuffer());
+            $('mergeModal').classList.remove('hidden');
+            $('mergeModal').classList.add('flex');
+        });
+        const closeMergeModal = () => {
+            $('mergeModal').classList.add('hidden');
+            $('mergeModal').classList.remove('flex');
+            pendingMergeBytes = null;
+        };
+        $('closeMergeModalBtn').addEventListener('click', closeMergeModal);
+        $('cancelMergeBtn').addEventListener('click', closeMergeModal);
+        $('confirmMergeBtn').addEventListener('click', async () => {
+            const tab = getActiveTab();
+            if (!tab || !pendingMergeBytes) return closeMergeModal();
+            try {
+                const pdfDoc = await pdfjsLib.getDocument({ data: pendingMergeBytes.slice() }).promise;
+                const srcIdx = tab.sources.length;
+                tab.sources.push({ bytes: pendingMergeBytes, pdfDoc });
+                const newPages = [];
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const p = await pdfDoc.getPage(i);
+                    const vp = p.getViewport({ scale: 1 });
+                    newPages.push({ id: genId(), sourceIdx: srcIdx, sourcePageIdx: i - 1, rotation: 0, width: vp.width, height: vp.height, annotations: [] });
+                }
+                const mode = document.querySelector('input[name="mergePos"]:checked').value;
+                let insertAt = tab.pages.length;
+                if (mode === 'start') insertAt = 0;
+                else if (mode === 'beforeCurrent') insertAt = tab.currentPageIdx;
+                else if (mode === 'afterCurrent') insertAt = tab.currentPageIdx + 1;
+                else if (mode === 'custom') {
+                    const rawVal = Math.max(1, parseInt($('mergeCustomPage').value, 10) || 1);
+                    $('mergeCustomPage').value = rawVal;
+                    insertAt = Math.min(tab.pages.length, rawVal);
+                }
+
+                pushUndo();
+                tab.pages.splice(insertAt, 0, ...newPages);
+                tab.currentPageIdx = insertAt;
+                closeMergeModal();
+                renderThumbnails();
+                renderCurrentPage();
+                showToast(`已成功合併 ${newPages.length} 頁！`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`合併失敗：${err.message}`, 'error');
+            }
+        });
+
+        // ====== 浮水印管理 ======
+        const closeWatermarkModal = () => {
+            $('watermarkModal').classList.add('hidden');
+            $('watermarkModal').classList.remove('flex');
+        };
+        $('openWatermarkBtn').addEventListener('click', () => {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('watermarkModal').classList.remove('hidden');
+            $('watermarkModal').classList.add('flex');
+        });
+        $('closeWatermarkModalBtn').addEventListener('click', closeWatermarkModal);
+        $('cancelWatermarkBtn').addEventListener('click', closeWatermarkModal);
+        $('wmSizeInput').addEventListener('input', (e) => { $('wmSizeVal').textContent = e.target.value; });
+        $('wmOpacityInput').addEventListener('input', (e) => { $('wmOpacityVal').textContent = e.target.value; });
+        $('wmAngleInput').addEventListener('input', (e) => { $('wmAngleVal').textContent = e.target.value; });
+        $('wmCleanThreshold').addEventListener('input', (e) => { $('wmCleanThresholdVal').textContent = e.target.value; });
+
+        $('applyCleanWmBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            const thr = Number($('wmCleanThreshold').value);
+            const scope = $('wmScopeSelect').value;
+            pushUndo();
+            if (scope === 'all') {
+                tab.pages.forEach(p => { p.cleanWatermarkThreshold = thr; });
+            } else {
+                const p = getCurrentPage();
+                if (p) p.cleanWatermarkThreshold = thr;
+            }
+            closeWatermarkModal();
+            renderThumbnails();
+            renderCurrentPage();
+            showToast(scope === 'all' ? '已對全部頁面套用既有浮水印漂白！' : '已對目前頁面套用既有浮水印漂白！', 'success');
+        });
+
+        $('resetCleanWmBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            const scope = $('wmScopeSelect').value;
+            pushUndo();
+            if (scope === 'all') {
+                tab.pages.forEach(p => { delete p.cleanWatermarkThreshold; });
+            } else {
+                const p = getCurrentPage();
+                if (p) delete p.cleanWatermarkThreshold;
+            }
+            closeWatermarkModal();
+            renderThumbnails();
+            renderCurrentPage();
+            showToast('已還原原始頁面色彩', 'info');
+        });
+
+        $('applyWatermarkBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            const text = $('wmTextInput').value.trim();
+            if (!text) return showToast('請輸入浮水印文字', 'warn');
+            const wm = {
+                text,
+                mode: $('wmModeSelect').value,
+                size: Number($('wmSizeInput').value),
+                opacity: Number($('wmOpacityInput').value) / 100,
+                angle: Number($('wmAngleInput').value),
+                color: $('wmColorInput').value
+            };
+            const scope = $('wmScopeSelect').value;
+            pushUndo();
+            if (scope === 'all') {
+                tab.pages.forEach(p => { p.watermark = { ...wm }; });
+            } else {
+                const p = getCurrentPage();
+                if (p) p.watermark = { ...wm };
+            }
+            closeWatermarkModal();
+            renderAnnotations();
+            showToast(scope === 'all' ? '已為全部頁面套用浮水印！' : '已為目前頁面套用浮水印！', 'success');
+        });
+
+        $('removeWatermarkBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            const scope = $('wmScopeSelect').value;
+            pushUndo();
+            if (scope === 'all') {
+                tab.pages.forEach(p => { delete p.watermark; });
+            } else {
+                const p = getCurrentPage();
+                if (p) delete p.watermark;
+            }
+            closeWatermarkModal();
+            renderAnnotations();
+            showToast(scope === 'all' ? '已移除全部頁面的浮水印' : '已移除目前頁面的浮水印', 'info');
+        });
+
+        // ====== 頁碼管理 ======
+        const closePageNumberModal = () => {
+            $('pageNumberModal').classList.add('hidden');
+            $('pageNumberModal').classList.remove('flex');
+        };
+        $('openPageNumberBtn').addEventListener('click', () => {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('pageNumberModal').classList.remove('hidden');
+            $('pageNumberModal').classList.add('flex');
+        });
+        $('closePageNumberModalBtn').addEventListener('click', closePageNumberModal);
+        $('cancelPageNumberBtn').addEventListener('click', closePageNumberModal);
+
+        $('applyPageNumberBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            const fmt = $('pnFormatSelect').value;
+            const position = $('pnPositionSelect').value;
+            const startNum = Math.max(1, parseInt($('pnStartNumInput').value, 10) || 1);
+            const fontSize = Math.max(8, parseInt($('pnFontSizeInput').value, 10) || 14);
+            const color = $('pnColorInput').value;
+            const total = tab.pages.length;
+
+            pushUndo();
+            tab.pages.forEach((p, i) => {
+                const n = startNum + i;
+                let text = `${n}`;
+                if (fmt === 'n_of_total') text = `第 ${n} 頁，共 ${startNum + total - 1} 頁`;
+                else if (fmt === 'slash') text = `${n} / ${startNum + total - 1}`;
+                else if (fmt === 'page_n') text = `第 ${n} 頁`;
+                p.pageNumber = { text, position, fontSize, color };
+            });
+            closePageNumberModal();
+            renderAnnotations();
+            showToast(`已批次為 ${total} 頁添加頁碼！`, 'success');
+        });
+
+        $('removePageNumberBtn').addEventListener('click', () => {
+            const tab = getActiveTab(); if (!tab) return;
+            pushUndo();
+            tab.pages.forEach(p => { delete p.pageNumber; });
+            closePageNumberModal();
+            renderAnnotations();
+            showToast('已移除整份文件的頁碼', 'info');
+        });
+
+        // ====== 視窗主題背景切換 ======
+        const THEME_KEY = 'pdf_editor_theme';
+        const LIGHT_THEMES = ['light', 'warm', 'sakura', 'lavender', 'peach', 'sage'];
+        const ALL_THEME_CLASSES = ['is-light-theme', 'theme-light', 'theme-warm', 'theme-ocean', 'theme-sakura', 'theme-lavender', 'theme-peach', 'theme-sage'];
+
+        function applyTheme(theme) {
+            document.body.classList.remove(...ALL_THEME_CLASSES);
+            if (theme && theme !== 'dark') {
+                document.body.classList.add(`theme-${theme}`);
+                if (LIGHT_THEMES.includes(theme)) {
+                    document.body.classList.add('is-light-theme');
+                }
+            }
+            if ($('themeSelect')) $('themeSelect').value = theme || 'dark';
+            localStorage.setItem(THEME_KEY, theme || 'dark');
+        }
+        $('themeSelect').addEventListener('change', (e) => {
+            applyTheme(e.target.value);
+            showToast('已切換視窗主題背景', 'info');
+        });
+        applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+        // ====== 頂部與引導畫面按鈕綁定 ======
+        const triggerOpenPdf = () => $('pdfFileInput').click();
+        $('openPdfBtn').addEventListener('click', triggerOpenPdf);
+        $('helpOpenPdfBtn').addEventListener('click', triggerOpenPdf);
+        $('emptyOpenPdfBtn').addEventListener('click', triggerOpenPdf);
+        $('helpNewBlankBtn').addEventListener('click', createNewBlankTab);
+        $('emptyNewBlankBtn').addEventListener('click', createNewBlankTab);
+        $('openHelpBtn').addEventListener('click', switchToHelpTab);
+        $('emptyOpenHelpBtn').addEventListener('click', switchToHelpTab);
+        $('exportPdfBtn').addEventListener('click', openExportModal);
+
+        $('pdfFileInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            e.target.value = '';
+            for (const f of files) await loadPdfFileInNewTab(f);
+        });
+
+        $('insertImageBtn').addEventListener('click', () => {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            $('imageFileInput').click();
+        });
+        $('imageFileInput').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const pData = getCurrentPage();
+                if (!pData) return;
+                pushUndo();
+                pData.annotations.push({
+                    id: genId(), type: 'image',
+                    x: 60, y: 60, w: 180, h: 140, rotation: 0,
+                    src: reader.result
+                });
+                renderAnnotations();
+                showToast('已插入圖片', 'success');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // 未存檔關閉分頁彈窗按鈕
+        const closeConfirmModal = () => {
+            $('confirmCloseModal').classList.add('hidden');
+            $('confirmCloseModal').classList.remove('flex');
+            pendingCloseTabId = null;
+        };
+        $('cancelCloseTabBtn').addEventListener('click', closeConfirmModal);
+        $('discardCloseTabBtn').addEventListener('click', () => {
+            if (pendingCloseTabId) forceCloseTab(pendingCloseTabId);
+            closeConfirmModal();
+        });
+        $('saveAndCloseTabBtn').addEventListener('click', async () => {
+            if (!pendingCloseTabId) return closeConfirmModal();
+            switchToTab(pendingCloseTabId);
+            closeConfirmModal();
+            await exportCurrentPdf();
+        });
+
+        // 外部拖曳 PDF 檔案開啟（不干擾左側縮圖排序）
+        let fileDragDepth = 0;
+        const isExternalFileDrag = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+        window.addEventListener('dragenter', (e) => {
+            if (!isExternalFileDrag(e)) return;
+            e.preventDefault();
+            fileDragDepth++;
+            $('fileDropOverlay').classList.remove('hidden');
+            $('fileDropOverlay').classList.add('flex');
+        });
+        window.addEventListener('dragover', (e) => {
+            if (!isExternalFileDrag(e)) return;
+            e.preventDefault();
+        });
+        window.addEventListener('dragleave', (e) => {
+            if (!isExternalFileDrag(e)) return;
+            fileDragDepth = Math.max(0, fileDragDepth - 1);
+            if (fileDragDepth === 0) {
+                $('fileDropOverlay').classList.add('hidden');
+                $('fileDropOverlay').classList.remove('flex');
+            }
+        });
+        window.addEventListener('drop', async (e) => {
+            if (!isExternalFileDrag(e)) return;
+            e.preventDefault();
+            fileDragDepth = 0;
+            $('fileDropOverlay').classList.add('hidden');
+            $('fileDropOverlay').classList.remove('flex');
+            const files = Array.from(e.dataTransfer.files || []).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+            if (!files.length) return showToast('請拖入 .pdf 格式的檔案', 'warn');
+            for (const f of files) await loadPdfFileInNewTab(f);
+        });
+
+        // 初始化：預設顯示使用說明頁
+        renderTabBar();
+
+        // ====== PWA Service Worker 註冊與檔案關聯（預設開啟程式） ======
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            navigator.serviceWorker.register('./sw.js').catch((err) => {
+                console.warn('Service Worker 註冊失敗：', err);
+            });
+        }
+        // 當使用者從系統雙擊 PDF 或「開啟檔案 → 繁體中文 PDF 編輯器」啟動時
+        if ('launchQueue' in window) {
+            window.launchQueue.setConsumer(async (launchParams) => {
+                if (!launchParams.files || !launchParams.files.length) return;
+                for (const fileHandle of launchParams.files) {
+                    try {
+                        const file = await fileHandle.getFile();
+                        if (file) await loadPdfFileInNewTab(file);
+                    } catch (err) {
+                        console.error('無法開啟系統傳入的 PDF：', err);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
