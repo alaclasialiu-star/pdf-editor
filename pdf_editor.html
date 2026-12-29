@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0f172a" />
     <link rel="manifest" href="./manifest.json" />
     <title>繁體中文 PDF 編輯器</title>
@@ -20,12 +20,16 @@
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <!-- Tesseract.js v5 -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- PptxGenJS (匯出 PPT / .pptx) -->
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
     <style>
         body {
             font-family: 'Inter', 'Noto Sans TC', sans-serif;
             background-color: #0f172a;
             color: #f8fafc;
             overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
         }
         /* 自訂捲軸 */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -33,12 +37,17 @@
         ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
+        /* 手機/平板工具列水平滑動隱藏捲軸 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
         /* 畫布與標註物件樣式 */
         .annotation-item {
             position: absolute;
             cursor: move;
             user-select: none;
             box-sizing: border-box;
+            touch-action: none;
         }
         .annotation-item.selected {
             outline: 2px dashed #3b82f6;
@@ -48,8 +57,8 @@
             position: absolute;
             right: -6px;
             bottom: -6px;
-            width: 12px;
-            height: 12px;
+            width: 14px;
+            height: 14px;
             background: #3b82f6;
             border: 2px solid #fff;
             border-radius: 50%;
@@ -57,6 +66,70 @@
             display: none;
         }
         .annotation-item.selected .resize-handle { display: block; }
+
+        /* 物件選取時顯示的快捷操作列（旋轉、複製、刪除） */
+        .obj-action-bar {
+            position: absolute;
+            top: -32px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            align-items: center;
+            gap: 2px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 2px 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            z-index: 40;
+            white-space: nowrap;
+        }
+        .annotation-item.selected .obj-action-bar {
+            display: flex;
+        }
+        .obj-action-btn {
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            color: #f8fafc;
+            font-size: 11px;
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .obj-action-btn:hover { background: rgba(59, 130, 246, 0.45); }
+        .obj-action-btn.del-btn:hover { background: rgba(239, 68, 68, 0.75); }
+        .obj-action-btn.dup-all-btn:hover { background: rgba(16, 185, 129, 0.5); }
+        .obj-rot-handle {
+            width: 24px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            color: #38bdf8;
+            font-size: 11px;
+            background: transparent;
+            border: 0;
+            cursor: grab;
+            touch-action: none;
+            transition: background 0.15s;
+        }
+        .obj-rot-handle:hover { background: rgba(56, 189, 248, 0.25); }
+        .obj-rot-handle:active { cursor: grabbing; }
+        .obj-rot-val {
+            font-size: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            color: #cbd5e1;
+            min-width: 26px;
+            text-align: center;
+            user-select: none;
+        }
+
 
         /* 縮圖拖曳指示 */
         .thumb-card.drag-over {
@@ -81,7 +154,149 @@
             font-weight: 700;
         }
 
+        /* 行動裝置側欄抽屜樣式 (< 1024px) */
+        @media (max-width: 1023px) {
+            #thumbnailSidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 60;
+                width: 240px !important;
+                transform: translateX(-100%);
+                transition: transform 0.22s ease;
+                box-shadow: 4px 0 24px rgba(0, 0, 0, 0.45);
+            }
+            #thumbnailSidebar.mobile-open {
+                transform: translateX(0);
+            }
+            #sidebarResizer {
+                display: none !important;
+            }
+            #propertiesPanel {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                right: 0;
+                z-index: 60;
+                width: 268px !important;
+                max-width: 85vw;
+                display: flex !important;
+                transform: translateX(100%);
+                transition: transform 0.22s ease;
+                box-shadow: -4px 0 24px rgba(0, 0, 0, 0.45);
+            }
+            #propertiesPanel.mobile-open {
+                transform: translateX(0);
+            }
+        }
+
+        
+        /* 預設全版面模式：可收合工具列、預覽列（縮圖）與屬性列 */
+        #topToolbarsWrap.toolbars-collapsed {
+            display: none !important;
+        }
+        @media (min-width: 1024px) {
+            #thumbnailSidebar.panel-collapsed,
+            #sidebarResizer.panel-collapsed,
+            #propertiesPanel.panel-collapsed {
+                display: none !important;
+            }
+        }
+        /* 淺色主題下 topToolbarsWrap 與浮動收合鈕 */
+        body.is-light-theme .edge-toggle-btn {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBarLeftActions button,
+        body.is-light-theme #tabBarToggleActions button {
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBarLeftActions button.active-toggle,
+        body.is-light-theme #tabBarToggleActions button.active-toggle {
+            background-color: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+
         /* ===== 統一淺色系主題變數與視覺一致性 ===== */
+
+        body.is-light-theme .obj-action-bar {
+            background: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+        }
+        body.is-light-theme .obj-action-btn {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme .obj-action-btn:hover {
+            background: var(--t-chip-bg) !important;
+        }
+        body.is-light-theme .obj-action-btn.del-btn:hover {
+            background: rgba(239, 68, 68, 0.85) !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme .obj-action-btn.dup-all-btn:hover {
+            background: rgba(16, 185, 129, 0.25) !important;
+        }
+        body.is-light-theme .obj-rot-handle {
+            color: #0284c7 !important;
+        }
+        body.is-light-theme .obj-rot-val {
+            color: var(--t-muted) !important;
+        }
+
+        body.is-light-theme #exportDropdownMenu {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #exportDropdownMenu button {
+            color: var(--t-heading) !important;
+        }
+        
+        body.is-light-theme #permanentZoomGroup {
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #permanentZoomGroup button,
+        body.is-light-theme #permanentZoomGroup #zoomLabel {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #permanentZoomGroup button:hover {
+            background-color: var(--t-input-bg) !important;
+        }
+        body.is-light-theme #tabBarToggleActions #themeSelect,
+        body.is-light-theme #tabBarToggleActions #openHelpBtn {
+            background-color: var(--t-input-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBarLeftActions #openPdfBtn {
+            background-color: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarLeftActions #mergePdfBtn {
+            background-color: #334155 !important;
+            border-color: #334155 !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarLeftActions #ocrBtn {
+            background-color: #7e22ce !important;
+            border-color: #7e22ce !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarToggleActions #exportMenuBtn {
+            background-color: #4f46e5 !important;
+            border-color: #4f46e5 !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #exportDropdownMenu button:hover {
+            background-color: var(--t-chip-bg) !important;
+        }
         body.is-light-theme { background-color: var(--t-bg); color: var(--t-text); }
         body.is-light-theme header {
             background-color: var(--t-panel) !important;
@@ -116,6 +331,7 @@
         body.is-light-theme #editToolbar #drawWidthLabel {
             color: var(--t-heading) !important;
         }
+        body.is-light-theme #tabBarOuter,
         body.is-light-theme #tabBar {
             background-color: var(--t-canvas) !important;
             border-color: var(--t-border) !important;
@@ -217,25 +433,21 @@
             --t-text: #292524; --t-heading: #1c1917; --t-muted: #57534e;
             --t-input-bg: #faf6ee; --t-chip-bg: #e5dccb;
         }
-        /* 🌸 櫻花粉 */
         body.theme-sakura {
             --t-canvas: #f2dde3; --t-bg: #fcf2f5; --t-panel: #f9eaef; --t-border: #e5c6cf;
             --t-text: #4a2e38; --t-heading: #3b202a; --t-muted: #7c5866;
             --t-input-bg: #fff9fb; --t-chip-bg: #f1dbe2;
         }
-        /* 💜 薰衣草紫 */
         body.theme-lavender {
             --t-canvas: #e5dff0; --t-bg: #f5f2fa; --t-panel: #eeeaf6; --t-border: #d2c7e5;
             --t-text: #382e4a; --t-heading: #2a203b; --t-muted: #65577c;
             --t-input-bg: #fbfaff; --t-chip-bg: #e2d9f0;
         }
-        /* 🍑 蜜桃奶茶 */
         body.theme-peach {
             --t-canvas: #efe0d6; --t-bg: #faf3ee; --t-panel: #f5e9e0; --t-border: #dfc8b8;
             --t-text: #4a352a; --t-heading: #36241b; --t-muted: #785d4e;
             --t-input-bg: #fffaf6; --t-chip-bg: #ead7ca;
         }
-        /* 🌿 鼠尾草綠 */
         body.theme-sage {
             --t-canvas: #dbe5de; --t-bg: #f0f5f2; --t-panel: #e7efe9; --t-border: #c2d4c8;
             --t-text: #2a3d31; --t-heading: #1d2e24; --t-muted: #506b59;
@@ -256,12 +468,15 @@
         body.theme-ocean #sidebarResizer { background-color: #1e4268; }
     </style>
 </head>
-<body class="h-screen flex flex-col select-none">
+<body class="flex flex-col select-none">
 
     <!-- 隱藏檔案選擇器 -->
     <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" class="hidden" multiple />
     <input type="file" id="mergePdfInput" accept="application/pdf,.pdf" class="hidden" />
     <input type="file" id="imageFileInput" accept="image/*" class="hidden" />
+
+    <!-- 手機/平板側欄抽屜遮罩 -->
+    <div id="mobileDrawerBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-[55] hidden lg:hidden"></div>
 
     <!-- 外部拖曳 PDF 檔案開啟遮罩 -->
     <div id="fileDropOverlay" class="fixed inset-0 bg-blue-600/25 backdrop-blur-xs border-4 border-dashed border-blue-400 z-[90] hidden items-center justify-center pointer-events-none">
@@ -272,52 +487,24 @@
         </div>
     </div>
 
-    <!-- 頂部主工具列 -->
-    <header class="bg-slate-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow">
-                <i class="fa-solid fa-file-pdf text-white text-sm"></i>
-            </div>
-            <div>
-                <h1 class="text-sm font-bold text-white leading-tight">繁體中文 PDF 編輯器</h1>
-                <p class="text-[10px] text-slate-400 leading-tight">純前端本地運算 · 多分頁 · 壓縮匯出 · 雙引擎 OCR</p>
-            </div>
+    <!-- 可收合工具列群組（預設收合以保留最大 PDF 顯示區域） -->
+    <div id="topToolbarsWrap" class="toolbars-collapsed shrink-0 z-30">
+
+
+    <!-- 編輯工具列（手機/平板可橫向滑動） -->
+    <div id="editToolbar" class="bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-20 transition-opacity">
+        <!-- 行動裝置專用：縮圖與屬性抽屜按鈕 -->
+        <div class="flex lg:hidden items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700 shrink-0">
+            <button id="mobileThumbsBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="開啟頁面縮圖">
+                <i class="fa-solid fa-layer-group text-sky-400"></i><span>縮圖</span>
+            </button>
+            <button id="mobilePropsBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="開啟物件屬性">
+                <i class="fa-solid fa-sliders text-amber-400"></i><span>屬性</span>
+            </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-            <button id="openPdfBtn" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5 shadow-sm" title="開啟 PDF（將在新分頁開啟）">
-                <i class="fa-solid fa-folder-open"></i><span class="hidden sm:inline">開啟 PDF</span>
-            </button>
-            <button id="mergePdfBtn" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5" title="合併其他 PDF 到目前文件">
-                <i class="fa-solid fa-object-group text-amber-400"></i><span class="hidden md:inline">合併 PDF</span>
-            </button>
-            <button id="ocrBtn" class="px-2.5 py-1.5 bg-purple-700 hover:bg-purple-600 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5" title="雙引擎 OCR 辨識並匯出 Word / TXT">
-                <i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden md:inline">OCR 辨識</span>
-            </button>
-            <button id="exportPdfBtn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5 shadow-sm" title="匯出 PDF（可選擇無損原檔或依用途壓縮）">
-                <i class="fa-solid fa-download"></i><span class="hidden sm:inline">匯出 PDF</span>
-            </button>
-            <div class="w-px h-5 bg-slate-700 mx-0.5 hidden sm:block"></div>
-            <select id="themeSelect" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-medium rounded-lg focus:outline-none cursor-pointer" title="切換視窗主題背景">
-                <option value="dark">🌙 深色夜幕</option>
-                <option value="light">☀️ 柔和淺色</option>
-                <option value="warm">📜 護眼暖紙</option>
-                <option value="ocean">🌊 質感深藍</option>
-                <option value="sakura">🌸 櫻花粉</option>
-                <option value="lavender">💜 薰衣草紫</option>
-                <option value="peach">🍑 蜜桃奶茶</option>
-                <option value="sage">🌿 鼠尾草綠</option>
-            </select>
-            <button id="openHelpBtn" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center gap-1.5 border border-slate-700" title="開啟使用說明頁">
-                <i class="fa-solid fa-circle-question text-sky-400"></i><span class="hidden sm:inline">使用說明</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- 編輯工具列（僅在編輯分頁啟用，已與分頁列互換位置） -->
-    <div id="editToolbar" class="bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center gap-2 shrink-0 z-20 transition-opacity">
         <!-- 標註工具群組 -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700 shrink-0">
             <button data-tool="select" class="tool-btn px-2.5 py-1 rounded-md text-xs font-medium bg-blue-600 text-white flex items-center gap-1" title="選取 / 移動物件">
                 <i class="fa-solid fa-arrow-pointer"></i><span class="hidden sm:inline">選取</span>
             </button>
@@ -342,7 +529,7 @@
         </div>
 
         <!-- 浮水印與頁碼 -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700 shrink-0">
             <button id="openWatermarkBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="添加或移除浮水印">
                 <i class="fa-solid fa-droplet text-sky-400"></i><span class="hidden md:inline">浮水印</span>
             </button>
@@ -351,8 +538,8 @@
             </button>
         </div>
 
-        <!-- 常用：復原 / 重做（已更換為清晰不混淆的圖示） -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+        <!-- 常用：復原 / 重做 -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700 shrink-0">
             <button id="undoBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="復原上一步 (Ctrl+Z)">
                 <i class="fa-solid fa-reply"></i><span class="hidden lg:inline">復原</span>
             </button>
@@ -362,7 +549,7 @@
         </div>
 
         <!-- 頁面旋轉與管理 -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700">
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-0.5 border border-slate-700 shrink-0">
             <span class="text-[11px] text-slate-400 px-1.5 hidden xl:inline select-none">頁面旋轉：</span>
             <button id="rotateLeftBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 flex items-center gap-1" title="將目前頁面逆時針左轉 90°">
                 <i class="fa-solid fa-rotate-left"></i><span class="hidden sm:inline">左轉</span>
@@ -378,19 +565,10 @@
             </button>
         </div>
 
-        <!-- 縮放控制 -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 gap-1 border border-slate-700 ml-auto">
-            <button id="zoomOutBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700" title="縮小"><i class="fa-solid fa-minus"></i></button>
-            <input type="range" id="zoomSlider" min="10" max="300" step="5" value="100" class="w-16 sm:w-20 accent-blue-500 cursor-pointer hidden md:block" title="拖曳調整顯示比率" />
-            <span id="zoomLabel" class="text-xs font-mono text-slate-200 min-w-[42px] text-center">100%</span>
-            <button id="zoomInBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700" title="放大"><i class="fa-solid fa-plus"></i></button>
-            <button id="fitPageBtn" class="px-2 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-slate-700 border-l border-slate-700/80 ml-0.5" title="調整到整頁完整顯示比率">
-                <i class="fa-solid fa-expand mr-1 hidden sm:inline"></i>全頁
-            </button>
-        </div>
+
 
         <!-- 畫筆/遮罩簡易設定（動態顯示） -->
-        <div id="drawOptionsBar" class="hidden items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+        <div id="drawOptionsBar" class="hidden items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-lg border border-slate-700 text-xs shrink-0">
             <span class="text-slate-400">顏色</span>
             <input type="color" id="drawColorInput" value="#ef4444" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
             <span class="text-slate-400">粗細</span>
@@ -399,22 +577,91 @@
         </div>
     </div>
 
-    <!-- 分頁列（已移至編輯工具列下方） -->
-    <div id="tabBar" class="bg-slate-950 border-b border-slate-800 px-2 pt-1.5 flex items-center gap-1 overflow-x-auto shrink-0 z-20">
-        <!-- 由 JS 動態產生 -->
+    </div>
+
+    <!-- 分頁列（常駐不隱藏：左側預覽列＋常用檔案動作，中間分頁籤，右側屬性／工具列＋縮放／全頁／匯出／主題／使用說明） -->
+    <div class="bg-slate-950 border-b border-slate-800 px-2 pt-1 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 shrink-0 z-30" id="tabBarOuter">
+        <div class="flex items-center gap-1 pb-1 shrink-0" id="tabBarLeftActions">
+            <button id="toggleThumbsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合左側頁面預覽列">
+                <i class="fa-solid fa-table-columns text-sky-400"></i><span class="hidden sm:inline">預覽列</span>
+            </button>
+            <button id="openPdfBtn" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1 shadow-sm" title="開啟 PDF（將在新分頁開啟）">
+                <i class="fa-solid fa-folder-open"></i><span class="hidden xl:inline">開啟 PDF</span>
+            </button>
+            <button id="mergePdfBtn" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="合併其他 PDF 到目前文件">
+                <i class="fa-solid fa-object-group text-amber-400"></i><span class="hidden xl:inline">合併 PDF</span>
+            </button>
+            <button id="ocrBtn" class="px-2 py-1 bg-purple-700 hover:bg-purple-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="雙引擎 OCR 辨識並匯出 Word / TXT">
+                <i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden xl:inline">OCR 辨識</span>
+            </button>
+        </div>
+        <div id="tabBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
+            <!-- 由 JS 動態產生 -->
+        </div>
+        <div id="tabBarToggleActions" class="flex items-center gap-1 pb-1 shrink-0">
+            <button id="togglePropsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合右側物件屬性列">
+                <i class="fa-solid fa-sliders text-amber-400"></i><span class="hidden sm:inline">屬性</span>
+            </button>
+            <button id="toggleToolbarsBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合上方編輯工具列">
+                <i class="fa-solid fa-toolbox text-emerald-400"></i><span class="hidden sm:inline">工具列</span>
+            </button>
+            <!-- 常駐縮放控制與全頁按鈕 -->
+            <div class="flex items-center bg-slate-800 rounded-md p-0.5 gap-0.5 border border-slate-700 shrink-0" id="permanentZoomGroup">
+                <button id="zoomOutBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="縮小"><i class="fa-solid fa-minus"></i></button>
+                <input type="range" id="zoomSlider" min="10" max="300" step="5" value="100" class="w-14 xl:w-20 accent-blue-500 cursor-pointer hidden md:block" title="拖曳調整顯示比率" />
+                <span id="zoomLabel" class="text-[11px] font-mono text-slate-200 min-w-[36px] text-center">100%</span>
+                <button id="zoomInBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="放大"><i class="fa-solid fa-plus"></i></button>
+                <button id="fitPageBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700 border-l border-slate-700/80 ml-0.5 flex items-center gap-0.5" title="調整到整頁完整顯示比率">
+                    <i class="fa-solid fa-expand"></i><span class="hidden xl:inline">全頁</span>
+                </button>
+            </div>
+            <div class="relative inline-block" id="exportMenuWrap">
+                <button id="exportMenuBtn" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold rounded-md transition flex items-center gap-1 shadow-sm" title="匯出檔案（PDF / Word / PPT）">
+                    <i class="fa-solid fa-download"></i><span class="hidden sm:inline">匯出</span><i class="fa-solid fa-chevron-down text-[9px] opacity-80"></i>
+                </button>
+                <div id="exportDropdownMenu" class="hidden absolute right-0 mt-1.5 w-44 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 text-xs">
+                    <button id="exportPdfBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-pdf text-rose-400 w-4 text-center"></i>
+                        <span>匯出 PDF（含壓縮）</span>
+                    </button>
+                    <button id="exportWordBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                        <i class="fa-regular fa-file-word text-sky-400 w-4 text-center"></i>
+                        <span>匯出 Word (.doc)</span>
+                    </button>
+                    <button id="exportPptBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                        <i class="fa-regular fa-file-powerpoint text-orange-400 w-4 text-center"></i>
+                        <span>匯出 PPT (.pptx)</span>
+                    </button>
+                </div>
+            </div>
+            <select id="themeSelect" class="px-1.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[11px] font-medium rounded-md focus:outline-none cursor-pointer" title="切換視窗主題背景">
+                <option value="dark">🌙 深色夜幕</option>
+                <option value="light">☀️ 柔和淺色</option>
+                <option value="warm">📜 護眼暖紙</option>
+                <option value="ocean">🌊 質感深藍</option>
+                <option value="sakura">🌸 櫻花粉</option>
+                <option value="lavender">💜 薰衣草紫</option>
+                <option value="peach">🍑 蜜桃奶茶</option>
+                <option value="sage">🌿 鼠尾草綠</option>
+            </select>
+            <button id="openHelpBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium rounded-md transition flex items-center gap-1 border border-slate-700" title="開啟使用說明頁">
+                <i class="fa-solid fa-circle-question text-sky-400"></i><span class="hidden xl:inline">使用說明</span>
+            </button>
+        </div>
     </div>
 
     <!-- 主要內容區 -->
     <div class="flex-1 flex overflow-hidden relative">
 
         <!-- 1. 使用說明頁面（預設開啟） -->
-        <div id="helpView" class="flex-1 overflow-y-auto bg-slate-900 p-6 sm:p-10">
-            <div class="max-w-4xl mx-auto space-y-6">
+        <div id="helpView" class="flex-1 overflow-y-auto bg-slate-900 p-5 sm:p-8 lg:p-10">
+            <div class="max-w-5xl mx-auto space-y-6 pb-8">
+                <!-- 頂部歡迎橫幅 -->
                 <div class="bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/30 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium mb-2">純前端本地運算 · 檔案不上傳</span>
-                        <h2 class="text-2xl font-bold text-white">歡迎使用繁體中文 PDF 編輯器</h2>
-                        <p class="text-sm text-slate-300 mt-1">拖曳 PDF 進視窗即可直接於新分頁開啟，或從下方快速開始。</p>
+                    <div class="space-y-1.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium">純前端本地運算 · 檔案不上傳 · 跨裝置自適應</span>
+                        <h2 class="text-2xl font-bold text-white">繁體中文 PDF 編輯器 · 完整使用說明</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">所有編輯、合併、壓縮、轉檔與簽名皆於您的瀏覽器本機完成，支援電腦、平板與手機。直接拖曳 PDF 至視窗即可於新分頁開啟。</p>
                     </div>
                     <div class="flex flex-wrap gap-2 shrink-0">
                         <button id="helpOpenPdfBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition flex items-center gap-2 shadow">
@@ -426,36 +673,123 @@
                     </div>
                 </div>
 
-                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-blue-400 text-lg"><i class="fa-solid fa-folder-tree"></i></div>
-                        <h3 class="font-bold text-sm text-white">多分頁與未存檔提醒</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">開啟新 PDF 或新建空白頁皆會自動建立新分頁，絕不覆蓋舊檔。修改後標題顯示橘色圓點（●），關閉前會貼心詢問。</p>
+                <!-- 介面配置導覽 -->
+                <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 space-y-3">
+                    <h3 class="font-bold text-base text-white flex items-center gap-2">
+                        <i class="fa-solid fa-window-maximize text-sky-400"></i>一、全版面介面配置與面板收合
+                    </h3>
+                    <div class="grid sm:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
+                        <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
+                            <div class="font-bold text-sky-300"><i class="fa-solid fa-table-columns mr-1.5"></i>左上「預覽列」</div>
+                            <p>預設收合以保留最大 PDF 閱讀視野。點擊分頁列最左側的「預覽列」按鈕即可展開縮圖側欄，電腦版可拖曳分隔線調整預覽寬度，手機與平板則以側滑抽屜開啟。</p>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
+                            <div class="font-bold text-emerald-300"><i class="fa-solid fa-toolbox mr-1.5"></i>右上「工具列」</div>
+                            <p>常用檔案與檢視功能已<strong>常駐於分頁列左右兩側</strong>（左上：開啟 PDF、合併 PDF、OCR 辨識；右上：縮放拉霸、全頁、匯出、主題、使用說明）。點擊「工具列」則可展開／收合上方的編輯工具列（選取、文字、圖片、畫筆、簽名、遮罩、標籤、浮水印、頁碼、復原／重做、旋轉）。</p>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
+                            <div class="font-bold text-amber-300"><i class="fa-solid fa-sliders mr-1.5"></i>右上「屬性」</div>
+                            <p>點擊畫面上任意插入的物件後，展開「屬性」面板即可精細調整文字內容、字型、字級、顏色、粗斜體、底色、標籤樣式、遮罩透明度與旋轉角度。</p>
+                        </div>
                     </div>
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-emerald-400 text-lg"><i class="fa-solid fa-file-zipper"></i></div>
-                        <h3 class="font-bold text-sm text-white">依用途壓縮匯出 PDF</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">內建 LINE/Email（96 DPI）、螢幕閱讀（120 DPI）、辦公列印（150 DPI）與無損保留，支援灰階輸出並顯示省下多少空間。</p>
+                </div>
+
+                <!-- 功能詳解卡片群組 -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <!-- 多分頁與防誤關 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-folder-tree text-blue-400"></i>二、多分頁管理與未存檔防誤關
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li>支援一次拖曳多個 <code class="bg-slate-900 px-1 rounded">.pdf</code> 檔案至視窗，或點擊分頁列右側「<code class="bg-slate-900 px-1 rounded">+</code>」新建空白文件，所有檔案獨立分頁互不覆蓋。</li>
+                            <li>檔案進行任何修改（編輯物件、增刪/旋轉頁面、浮水印等）後，分頁標題旁會顯示橘色圓點（<span class="text-amber-400 font-bold">●</span>）。</li>
+                            <li>關閉未匯出修改的分頁時會跳出確認視窗；關閉瀏覽器分頁、重新整理或關閉 PWA 程式視窗時，系統亦會自動檢查並提醒避免遺失修改。</li>
+                        </ul>
                     </div>
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-amber-400 text-lg"><i class="fa-solid fa-object-group"></i></div>
-                        <h3 class="font-bold text-sm text-white">縮圖放大與合併插入</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">左側縮圖欄分隔線可自由左右拖曳放大預覽；合併 PDF 時可指定要從第幾頁前/後插入，並支援拖曳排序。</p>
+
+                    <!-- 頁面管理與合併 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-object-group text-amber-400"></i>三、頁面管理、合併 PDF 與旋轉
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>縮圖排序與管理</strong>：在左側預覽列可按住拖曳調整頁面順序，或直接點擊縮圖下方的複製／刪除按鈕；頂部可點「+ 空白頁」在目前頁後插入空白頁。</li>
+                            <li><strong>合併 PDF</strong>：直接點擊分頁列左上角常駐的「合併 PDF」按鈕，可選擇附加在文件末尾、目前頁前／後、最前面（第 1 頁前），或自訂插入到指定頁碼之後。</li>
+                            <li><strong>頁面旋轉</strong>：支援單頁「左轉 90°」「右轉 90°」「180° 上下翻轉」，以及一鍵「全部右轉」。</li>
+                        </ul>
                     </div>
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-pink-400 text-lg"><i class="fa-solid fa-signature"></i></div>
-                        <h3 class="font-bold text-sm text-white">個人常用簽名儲存</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">手寫簽名可儲存在本機瀏覽器（最多 9 組），下次開啟簽名板點一下即可快速插入文件，不必每次重簽。</p>
+
+                    <!-- 插入物件與快捷操作列 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-pen-ruler text-pink-400"></i>四、標註工具與物件快捷操作列
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>多元標註</strong>：提供文字方塊（含思源黑體、微軟正黑體、標楷體、新細明體、思源宋體等）、插入圖片、手繪畫筆、矩形遮罩／螢光筆，以及「已審核、機密、急件、正本、副本」等預設樣式標籤。</li>
+                            <li><strong>無級旋轉</strong>：選取任一物件後，上方快捷列提供旋轉拖曳鈕，按住拖曳即可進行 <code class="bg-slate-900 px-1 rounded">0°–359°</code> 任意角度無級旋轉並即時顯示角度。</li>
+                            <li><strong>複製到每一頁</strong>：快捷列除了「複製物件（目前頁面）」外，還有「複製到每一頁相同相對位置」按鈕，適合批次蓋章或加標記。</li>
+                            <li><strong>調整大小與刪除</strong>：拖曳物件右下角藍點可縮放尺寸，點擊快捷列垃圾桶或按 <code class="bg-slate-900 px-1 rounded">Delete</code> 鍵即可刪除。</li>
+                        </ul>
                     </div>
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-purple-400 text-lg"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-                        <h3 class="font-bold text-sm text-white">雙引擎 OCR（預設繁中）</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">支援 Gemini Vision 最新免費模型自動備援與離線 Tesseract.js v5，辨識結果可一鍵匯出 Word（.doc）或 TXT。</p>
+
+                    <!-- 手寫簽名板 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-signature text-indigo-400"></i>五、手寫簽名板與常用簽名庫
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li>支援滑鼠、觸控螢幕或觸控筆書寫，可切換黑色、藍色與紅色墨水筆色。</li>
+                            <li>點擊「儲存簽名」可將簽名保留於瀏覽器本機（最多儲存 <strong>9 組</strong>），下次開啟簽名板點一下縮圖即可直接插入，不需每次重簽。</li>
+                        </ul>
                     </div>
-                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5">
-                        <div class="text-sky-400 text-lg"><i class="fa-solid fa-palette"></i></div>
-                        <h3 class="font-bold text-sm text-white">主題背景與快捷鍵</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">上方可切換深色、淺色、護眼暖紙、櫻花粉、薰衣草紫等 8 種主題。編輯支援 <code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原、<code class="bg-slate-900 px-1 rounded">Ctrl+Y</code> 重做與 <code class="bg-slate-900 px-1 rounded">Delete</code> 刪除物件。</p>
+
+                    <!-- 浮水印與頁碼 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-droplet text-sky-400"></i>六、浮水印管理與批次頁碼
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>添加新浮水印</strong>：支援「平鋪滿版（防盜印）」與「置中單一大型」，可自訂文字、大小、不透明度、角度與顏色，並套用至目前頁面或全部頁面。</li>
+                            <li><strong>淡色浮水印漂白去除</strong>：針對掃描檔或淺色背景浮水印，可調整亮度閾值將淺色浮水印洗白為純白底色並保留深色內文，亦可隨時「還原原圖」。</li>
+                            <li><strong>批次頁碼</strong>：支援「第 1 頁，共 N 頁」、「1 / N」、「第 1 頁」、「1」四種格式，可設定頁首／頁尾左中右共 6 種位置與起始頁碼。</li>
+                        </ul>
+                    </div>
+
+                    <!-- 雙引擎 OCR -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>七、雙引擎 OCR 文字辨識（預設繁中）
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>Gemini Vision AI（推薦）</strong>：輸入免費 API Key（僅存於本機）即可啟用，辨識表格與繁體中文精準度高，並內建多組免費模型自動備援機制。</li>
+                            <li><strong>Tesseract.js v5（完全離線）</strong>：無須 API Key 即可於瀏覽器本地辨識。</li>
+                            <li><strong>彈性範圍與匯出</strong>：支援辨識「目前頁面」「指定頁碼（例：<code class="bg-slate-900 px-1 rounded">1,3</code> 或 <code class="bg-slate-900 px-1 rounded">2-4</code>）」或「全部頁面」，完成後可一鍵匯出為 TXT 或可編輯的 Word（<code class="bg-slate-900 px-1 rounded">.doc</code>）。</li>
+                        </ul>
+                    </div>
+
+                    <!-- 整合匯出與壓縮 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-download text-emerald-400"></i>八、整合「匯出」功能（PDF / Word / PPT）
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>匯出 PDF（含壓縮）</strong>：提供極致壓縮（LINE/Email, 96 DPI）、螢幕閱讀（120 DPI）、辦公列印（150 DPI）與高畫質無損保留四種模式，可選灰階輸出並即時顯示省下的空間比例。</li>
+                            <li><strong>匯出 Word（.doc）</strong>：將包含所有標註、簽名與浮水印的頁面合成並自動分頁排版，直接以 Word 或 LibreOffice 開啟。</li>
+                            <li><strong>匯出 PPT（.pptx）</strong>：自動依據 PDF 頁面寬高比建立直式或橫式投影片，每頁轉為一張滿版投影片方便簡報使用。</li>
+                        </ul>
+                    </div>
+
+                    <!-- 跨裝置操作與快捷鍵 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-mobile-screen-button text-rose-400"></i>九、跨裝置高解析、觸控換頁與快捷鍵
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>HiDPI 高解析渲染</strong>：依據手機、平板或電腦螢幕的像素密度自動超取樣渲染，文字清晰不模糊。</li>
+                            <li><strong>滾輪與觸控換頁</strong>：電腦端滾動至頁底／頁頂繼續滾輪即可換頁；手機與平板於頁頂下滑、頁底上滑即可切換上下頁（畫筆模式下自動停用避免誤觸）。</li>
+                            <li><strong>鍵盤快捷鍵</strong>：<code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原、<code class="bg-slate-900 px-1 rounded">Ctrl+Y</code> 重做、<code class="bg-slate-900 px-1 rounded">PageUp / PageDown</code> 翻頁、<code class="bg-slate-900 px-1 rounded">Delete</code> 刪除選取物件。</li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -484,33 +818,43 @@
         <!-- 3. PDF 編輯工作區 -->
         <div id="editorWorkspace" class="hidden flex-1 overflow-hidden">
             <!-- 左側縮圖側邊欄 -->
-            <aside id="thumbnailSidebar" class="w-48 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 overflow-hidden">
+            <aside id="thumbnailSidebar" class="panel-collapsed w-48 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 overflow-hidden">
                 <div class="px-2.5 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0">
                     <span>頁面縮圖（拖曳排序）</span>
-                    <button id="addBlankPageBtn" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded text-[11px]" title="在目前頁後插入空白頁">
-                        <i class="fa-solid fa-plus"></i> 空白頁
-                    </button>
+                    <div class="flex items-center gap-1">
+                        <button id="addBlankPageBtn" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded text-[11px]" title="在目前頁後插入空白頁">
+                            <i class="fa-solid fa-plus"></i> 空白頁
+                        </button>
+                        <button id="closeMobileThumbsBtn" class="lg:hidden px-1.5 py-0.5 text-slate-400 hover:text-white" title="收合">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="thumbnailList" class="flex-1 overflow-y-auto p-2.5 space-y-2.5"></div>
             </aside>
 
             <!-- 可拖曳分隔線 -->
-            <div id="sidebarResizer" class="w-1.5 bg-slate-800 hover:bg-blue-500 cursor-col-resize shrink-0 transition-colors" title="左右拖曳調整縮圖預覽寬度"></div>
+            <div id="sidebarResizer" class="panel-collapsed w-1.5 bg-slate-800 hover:bg-blue-500 cursor-col-resize shrink-0 transition-colors" title="左右拖曳調整縮圖預覽寬度"></div>
 
             <!-- 中央畫布區 -->
-            <main id="canvasViewport" class="flex-1 overflow-auto bg-slate-950/80 flex items-start justify-center p-6 sm:p-8 relative">
+            <main id="canvasViewport" class="flex-1 overflow-auto bg-slate-950/80 flex items-start justify-center p-2 sm:p-3 relative">
                 <div id="pageStage" class="relative bg-white shadow-2xl rounded-sm transition-transform origin-top">
                     <canvas id="pdfCanvas" class="block"></canvas>
                     <!-- 手繪層（切換畫筆時提升 z-index 至 z-30） -->
-                    <canvas id="drawCanvas" class="absolute inset-0 z-10 pointer-events-none"></canvas>
+                    <canvas id="drawCanvas" class="absolute inset-0 z-10 pointer-events-none touch-none"></canvas>
                     <!-- 標註物件層 -->
                     <div id="annotationLayer" class="absolute inset-0 z-20 overflow-hidden"></div>
                 </div>
             </main>
 
             <!-- 右側物件屬性面板 -->
-            <aside id="propertiesPanel" class="w-60 bg-slate-900 border-l border-slate-800 p-3 flex flex-col gap-3 shrink-0 overflow-y-auto hidden lg:flex">
-                <h3 class="text-xs font-bold text-slate-300 border-b border-slate-800 pb-2">物件屬性</h3>
+            <aside id="propertiesPanel" class="panel-collapsed w-60 bg-slate-900 border-l border-slate-800 p-3 flex flex-col gap-3 shrink-0 overflow-y-auto hidden lg:flex">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <h3 class="text-xs font-bold text-slate-300">物件屬性</h3>
+                    <button id="closeMobilePropsBtn" class="lg:hidden text-slate-400 hover:text-white text-xs" title="收合">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
                 <div id="noSelectionHint" class="text-xs text-slate-500 py-6 text-center">
                     點擊畫面上的文字、圖片、簽名、標籤或遮罩物件即可調整屬性與旋轉角度。
                 </div>
@@ -1033,6 +1377,84 @@
             return bytes;
         }
 
+        // ====== 工具列／預覽列／屬性列 展開與收合控制（全裝置支援） ======
+        function syncToggleButtonsState() {
+            const toolbarsOpen = !$('topToolbarsWrap').classList.contains('toolbars-collapsed');
+            const isMobile = window.innerWidth < 1024;
+            const thumbsOpen = isMobile
+                ? $('thumbnailSidebar').classList.contains('mobile-open')
+                : !$('thumbnailSidebar').classList.contains('panel-collapsed');
+            const propsOpen = isMobile
+                ? $('propertiesPanel').classList.contains('mobile-open')
+                : !$('propertiesPanel').classList.contains('panel-collapsed');
+
+            $('toggleToolbarsBtn')?.classList.toggle('active-toggle', toolbarsOpen);
+            $('toggleToolbarsBtn')?.classList.toggle('bg-blue-600', toolbarsOpen);
+            $('toggleToolbarsBtn')?.classList.toggle('text-white', toolbarsOpen);
+
+            $('toggleThumbsPanelBtn')?.classList.toggle('active-toggle', thumbsOpen);
+            $('toggleThumbsPanelBtn')?.classList.toggle('bg-blue-600', thumbsOpen);
+            $('toggleThumbsPanelBtn')?.classList.toggle('text-white', thumbsOpen);
+
+            $('togglePropsPanelBtn')?.classList.toggle('active-toggle', propsOpen);
+            $('togglePropsPanelBtn')?.classList.toggle('bg-blue-600', propsOpen);
+            $('togglePropsPanelBtn')?.classList.toggle('text-white', propsOpen);
+        }
+
+        function closeMobileDrawers() {
+            $('thumbnailSidebar').classList.remove('mobile-open');
+            $('propertiesPanel').classList.remove('mobile-open');
+            $('mobileDrawerBackdrop').classList.add('hidden');
+            syncToggleButtonsState();
+        }
+
+        function toggleToolbars() {
+            $('topToolbarsWrap').classList.toggle('toolbars-collapsed');
+            syncToggleButtonsState();
+        }
+
+        function toggleThumbsPanel() {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            if (window.innerWidth < 1024) {
+                const open = !$('thumbnailSidebar').classList.contains('mobile-open');
+                closeMobileDrawers();
+                if (open) {
+                    $('thumbnailSidebar').classList.add('mobile-open');
+                    $('mobileDrawerBackdrop').classList.remove('hidden');
+                }
+            } else {
+                const willCollapse = !$('thumbnailSidebar').classList.contains('panel-collapsed');
+                $('thumbnailSidebar').classList.toggle('panel-collapsed', willCollapse);
+                $('sidebarResizer').classList.toggle('panel-collapsed', willCollapse);
+                if (!willCollapse) renderThumbnails();
+            }
+            syncToggleButtonsState();
+        }
+
+        function togglePropsPanel() {
+            if (!getActiveTab()) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            if (window.innerWidth < 1024) {
+                const open = !$('propertiesPanel').classList.contains('mobile-open');
+                closeMobileDrawers();
+                if (open) {
+                    $('propertiesPanel').classList.add('mobile-open');
+                    $('mobileDrawerBackdrop').classList.remove('hidden');
+                }
+            } else {
+                $('propertiesPanel').classList.toggle('panel-collapsed');
+            }
+            syncToggleButtonsState();
+        }
+
+        $('toggleToolbarsBtn').addEventListener('click', toggleToolbars);
+        $('toggleThumbsPanelBtn').addEventListener('click', toggleThumbsPanel);
+        $('togglePropsPanelBtn').addEventListener('click', togglePropsPanel);
+        $('mobileThumbsBtn').addEventListener('click', toggleThumbsPanel);
+        $('mobilePropsBtn').addEventListener('click', togglePropsPanel);
+        $('closeMobileThumbsBtn').addEventListener('click', closeMobileDrawers);
+        $('closeMobilePropsBtn').addEventListener('click', closeMobileDrawers);
+        $('mobileDrawerBackdrop').addEventListener('click', closeMobileDrawers);
+
         // ====== 狀態管理（多分頁） ======
         let tabs = [];
         let activeTabId = null;
@@ -1066,6 +1488,16 @@
             tab.dirty = true;
             renderTabBar();
         }
+
+        // ====== 關閉程式／重新整理時自動檢查未匯出修改 ======
+        window.addEventListener('beforeunload', (e) => {
+            const hasDirty = tabs.some(t => t.dirty);
+            if (hasDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+                return '';
+            }
+        });
 
         // ====== 畫面切換與分頁列 ======
         function syncViewVisibility() {
@@ -1143,6 +1575,7 @@
         function switchToHelpTab() {
             helpTabOpen = true;
             viewingHelp = true;
+            closeMobileDrawers();
             renderTabBar();
         }
         function closeHelpTab() {
@@ -1163,6 +1596,7 @@
             viewingHelp = false;
             activeTabId = id;
             selectedObjId = null;
+            closeMobileDrawers();
             renderTabBar();
             updatePropertiesPanel();
             renderThumbnails();
@@ -1200,6 +1634,13 @@
         }
 
         // ====== 建立與載入 PDF ======
+        function getAutoFitZoom(pageW, pageH) {
+            const isMobileOrTablet = window.innerWidth < 1024;
+            if (!isMobileOrTablet) return 1;
+            const availW = Math.max(240, window.innerWidth - 36);
+            return Math.max(0.3, Math.min(1.2, +(availW / (pageW * 1.2)).toFixed(2)));
+        }
+
         function createNewBlankTab() {
             const id = genId();
             const blankCount = tabs.filter(t => t.name.startsWith('未命名文件')).length + 1;
@@ -1209,7 +1650,7 @@
                 sources: [],
                 pages: [{ id: genId(), sourceIdx: -1, sourcePageIdx: -1, rotation: 0, width: 595, height: 842, annotations: [] }],
                 currentPageIdx: 0,
-                zoom: 1,
+                zoom: getAutoFitZoom(595, 842),
                 undoStack: [],
                 redoStack: [],
                 dirty: false
@@ -1237,13 +1678,14 @@
                     });
                 }
                 const id = genId();
+                const first = pages[0];
                 tabs.push({
                     id,
                     name: file.name || '文件.pdf',
                     sources: [{ bytes: buf, pdfDoc }],
                     pages,
                     currentPageIdx: 0,
-                    zoom: 1,
+                    zoom: first ? getAutoFitZoom(first.width, first.height) : 1,
                     undoStack: [],
                     redoStack: [],
                     dirty: false
@@ -1256,7 +1698,7 @@
             }
         }
 
-        // ====== 渲染縮圖與主畫布 ======
+        // ====== 渲染縮圖與主畫布（HiDPI 高解析度） ======
         async function renderThumbnails() {
             const tab = getActiveTab();
             const list = $('thumbnailList');
@@ -1293,6 +1735,7 @@
                     updatePropertiesPanel();
                     renderThumbnails();
                     renderCurrentPage();
+                    if (window.innerWidth < 1024) closeMobileDrawers();
                 });
                 card.querySelector('.thumb-dup-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -1379,21 +1822,31 @@
             const pData = getCurrentPage();
             if (!tab || !pData) return;
 
-            const scale = tab.zoom * 1.2;
+            const cssScale = tab.zoom * 1.2;
+            const dpr = Math.min(3, Math.max(window.devicePixelRatio || 1, window.innerWidth < 1024 ? 2 : 1));
+            const renderScale = cssScale * dpr;
+
             const pct = Math.round(tab.zoom * 100);
             $('zoomLabel').textContent = `${pct}%`;
             if ($('zoomSlider')) $('zoomSlider').value = pct;
 
             const pdfCanvas = $('pdfCanvas');
-            await renderPageToCanvas(tab, pData, pdfCanvas, scale);
+            await renderPageToCanvas(tab, pData, pdfCanvas, renderScale);
+
+            const cssW = Math.round(pdfCanvas.width / dpr);
+            const cssH = Math.round(pdfCanvas.height / dpr);
+            pdfCanvas.style.width = `${cssW}px`;
+            pdfCanvas.style.height = `${cssH}px`;
 
             const drawCanvas = $('drawCanvas');
-            drawCanvas.width = pdfCanvas.width;
-            drawCanvas.height = pdfCanvas.height;
+            drawCanvas.width = cssW;
+            drawCanvas.height = cssH;
+            drawCanvas.style.width = `${cssW}px`;
+            drawCanvas.style.height = `${cssH}px`;
 
             const stage = $('pageStage');
-            stage.style.width = `${pdfCanvas.width}px`;
-            stage.style.height = `${pdfCanvas.height}px`;
+            stage.style.width = `${cssW}px`;
+            stage.style.height = `${cssH}px`;
 
             renderAnnotations();
         }
@@ -1468,7 +1921,7 @@
 
                 if (obj.type === 'text') {
                     el.style.fontFamily = obj.fontFamily || "'Noto Sans TC', sans-serif";
-                    el.style.fontSize = `${obj.fontSize || 20}px`;
+                    el.style.fontSize = `${Math.max(6, obj.fontSize || 20)}px`;
                     el.style.color = obj.color || '#111827';
                     el.style.fontWeight = obj.bold ? 'bold' : 'normal';
                     el.style.fontStyle = obj.italic ? 'italic' : 'normal';
@@ -1491,7 +1944,7 @@
                     el.style.alignItems = 'center';
                     el.style.justifyContent = 'center';
                     el.style.fontWeight = '700';
-                    el.style.fontSize = `${obj.fontSize || 16}px`;
+                    el.style.fontSize = `${Math.max(6, obj.fontSize || 16)}px`;
                     el.style.letterSpacing = '0.04em';
                     el.textContent = obj.text || '標籤';
                     const color = obj.color || '#15803d';
@@ -1518,6 +1971,104 @@
                         el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.2)';
                     }
                 }
+
+                const actionBar = document.createElement('div');
+                actionBar.className = 'obj-action-bar';
+                actionBar.style.transform = `translateX(-50%) rotate(${-(obj.rotation || 0)}deg)`;
+                actionBar.innerHTML = `
+                    <button type="button" class="obj-rot-handle" title="按住拖曳無級旋轉"><i class="fa-solid fa-rotate"></i></button>
+                    <span class="obj-rot-val">${Math.round(obj.rotation || 0)}°</span>
+                    <button type="button" class="obj-action-btn dup-btn" title="複製物件（目前頁面）"><i class="fa-regular fa-copy"></i></button>
+                    <button type="button" class="obj-action-btn dup-all-btn" title="複製到每一頁相同相對位置"><i class="fa-solid fa-clone"></i></button>
+                    <button type="button" class="obj-action-btn del-btn" title="刪除物件"><i class="fa-solid fa-trash-can"></i></button>
+                `;
+                actionBar.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+                // 按住拖曳無級旋轉
+                const rotHandle = actionBar.querySelector('.obj-rot-handle');
+                const rotValEl = actionBar.querySelector('.obj-rot-val');
+                rotHandle.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const rect = el.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+                    const baseRot = obj.rotation || 0;
+                    let rotatedMoved = false;
+
+                    const onRotMove = (ev) => {
+                        if (!rotatedMoved) {
+                            pushUndo();
+                            rotatedMoved = true;
+                        }
+                        const curAngle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+                        let nextRot = (baseRot + (curAngle - startAngle)) % 360;
+                        if (nextRot < 0) nextRot += 360;
+                        obj.rotation = Math.round(nextRot);
+                        el.style.transform = `rotate(${obj.rotation}deg)`;
+                        actionBar.style.transform = `translateX(-50%) rotate(${-obj.rotation}deg)`;
+                        rotValEl.textContent = `${obj.rotation}°`;
+                        if (obj.id === selectedObjId) {
+                            const propRot = $('propRotation');
+                            const propRotVal = $('propRotationVal');
+                            if (propRot) propRot.value = obj.rotation;
+                            if (propRotVal) propRotVal.textContent = `${obj.rotation}°`;
+                        }
+                    };
+                    const onRotUp = () => {
+                        window.removeEventListener('pointermove', onRotMove);
+                        window.removeEventListener('pointerup', onRotUp);
+                    };
+                    window.addEventListener('pointermove', onRotMove);
+                    window.addEventListener('pointerup', onRotUp);
+                });
+
+                // 複製到目前頁面
+                actionBar.querySelector('.dup-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    pushUndo();
+                    const copy = JSON.parse(JSON.stringify(obj));
+                    copy.id = genId();
+                    copy.x = (obj.x || 0) + 20;
+                    copy.y = (obj.y || 0) + 20;
+                    pData.annotations.push(copy);
+                    selectedObjId = copy.id;
+                    updatePropertiesPanel();
+                    renderAnnotations();
+                    showToast('已複製物件', 'success');
+                });
+
+                // 複製到每一頁相同相對位置
+                actionBar.querySelector('.dup-all-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const tab = getActiveTab();
+                    if (!tab || tab.pages.length <= 1) {
+                        return showToast('目前只有 1 頁，無須複製到其他頁面', 'info');
+                    }
+                    pushUndo();
+                    let count = 0;
+                    tab.pages.forEach((pg, idx) => {
+                        if (idx === tab.currentPageIdx) return;
+                        const copy = JSON.parse(JSON.stringify(obj));
+                        copy.id = genId();
+                        pg.annotations.push(copy);
+                        count++;
+                    });
+                    showToast(`已複製到其餘 ${count} 頁相同相對位置！`, 'success');
+                });
+
+                // 刪除物件
+                actionBar.querySelector('.del-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    pushUndo();
+                    pData.annotations = pData.annotations.filter(a => a.id !== obj.id);
+                    selectedObjId = null;
+                    updatePropertiesPanel();
+                    renderAnnotations();
+                    showToast('已刪除物件', 'info');
+                });
+                el.appendChild(actionBar);
 
                 const handle = document.createElement('div');
                 handle.className = 'resize-handle';
@@ -1721,7 +2272,7 @@
             if (obj.type === 'text') {
                 $('propTextContent').value = obj.text || '';
                 $('propFontFamily').value = obj.fontFamily || "'Noto Sans TC', sans-serif";
-                $('propFontSize').value = obj.fontSize || 20;
+                $('propFontSize').value = Math.round((obj.fontSize || 20) * 10) / 10;
                 $('propTextColor').value = obj.color || '#111827';
                 $('propBgTransparent').checked = !!obj.bgTransparent;
                 $('propBgColor').value = obj.bgColor || '#fef08a';
@@ -1734,7 +2285,7 @@
             } else if (obj.type === 'label') {
                 $('propLabelText').value = obj.text || '';
                 $('propLabelStyle').value = obj.labelStyle || 'pill';
-                $('propLabelFontSize').value = obj.fontSize || 16;
+                $('propLabelFontSize').value = Math.round((obj.fontSize || 16) * 10) / 10;
                 $('propLabelColor').value = obj.color || '#15803d';
             }
         }
@@ -1875,18 +2426,38 @@
             showToast('已將全部頁面右轉 90°', 'success');
         });
 
+        function rescaleTabAnnotations(tab, oldZoom, newZoom) {
+            if (!tab || !oldZoom || !newZoom || oldZoom === newZoom) return;
+            const ratio = newZoom / oldZoom;
+            tab.pages.forEach(pg => {
+                pg.annotations.forEach(obj => {
+                    obj.x = (obj.x || 0) * ratio;
+                    obj.y = (obj.y || 0) * ratio;
+                    obj.w = (obj.w || 0) * ratio;
+                    obj.h = (obj.h || 0) * ratio;
+                    if (obj.fontSize) obj.fontSize = obj.fontSize * ratio;
+                });
+            });
+        }
+        function setTabZoom(tab, nextZoom) {
+            if (!tab) return;
+            const oldZoom = tab.zoom || 1;
+            const clamped = Math.max(0.1, Math.min(3.0, +nextZoom.toFixed(2)));
+            rescaleTabAnnotations(tab, oldZoom, clamped);
+            tab.zoom = clamped;
+            renderCurrentPage();
+        }
         $('zoomInBtn').addEventListener('click', () => {
             const tab = getActiveTab(); if (!tab) return;
-            tab.zoom = Math.min(3.0, +(tab.zoom + 0.1).toFixed(2)); renderCurrentPage();
+            setTabZoom(tab, tab.zoom + 0.1);
         });
         $('zoomOutBtn').addEventListener('click', () => {
             const tab = getActiveTab(); if (!tab) return;
-            tab.zoom = Math.max(0.1, +(tab.zoom - 0.1).toFixed(2)); renderCurrentPage();
+            setTabZoom(tab, tab.zoom - 0.1);
         });
         $('zoomSlider').addEventListener('input', (e) => {
             const tab = getActiveTab(); if (!tab) return;
-            tab.zoom = Number(e.target.value) / 100;
-            renderCurrentPage();
+            setTabZoom(tab, Number(e.target.value) / 100);
         });
         $('fitPageBtn').addEventListener('click', () => {
             const tab = getActiveTab();
@@ -1896,11 +2467,10 @@
             const rotated = pData.rotation % 180 !== 0;
             const pw = rotated ? pData.height : pData.width;
             const ph = rotated ? pData.width : pData.height;
-            const availW = Math.max(100, vp.clientWidth - 64);
-            const availH = Math.max(100, vp.clientHeight - 64);
+            const availW = Math.max(100, vp.clientWidth - 32);
+            const availH = Math.max(100, vp.clientHeight - 32);
             const fitScale = Math.min(availW / pw, availH / ph);
-            tab.zoom = Math.max(0.1, Math.min(3.0, fitScale / 1.2));
-            renderCurrentPage();
+            setTabZoom(tab, fitScale / 1.2);
             showToast(`已調整為全頁合適比例（${Math.round(tab.zoom * 100)}%）`, 'info');
         });
         $('addBlankPageBtn').addEventListener('click', () => {
@@ -1931,7 +2501,7 @@
             }
         });
 
-        // ====== 主視窗滾輪自動切換上下頁 ======
+        // ====== 主視窗滾輪與手機/平板觸控滑動自動換頁 ======
         let pageWheelLock = false;
         async function goToPage(targetIdx, scrollPos = 'top') {
             const tab = getActiveTab();
@@ -1955,7 +2525,7 @@
         }
 
         $('canvasViewport').addEventListener('wheel', (e) => {
-            if (e.ctrlKey || e.metaKey) return; // 保留 Ctrl+滾輪等瀏覽器縮放行為
+            if (e.ctrlKey || e.metaKey) return;
             const tab = getActiveTab();
             if (!tab || tab.pages.length <= 1 || pageWheelLock) return;
 
@@ -1977,6 +2547,50 @@
                 });
             }
         }, { passive: false });
+
+        // 觸控上下滑換頁（手機/平板）
+        (function setupTouchPageSwipe() {
+            const vp = $('canvasViewport');
+            let touchStartY = 0;
+            let startAtTop = false;
+            let startAtBottom = false;
+            let validSwipe = false;
+
+            vp.addEventListener('touchstart', (e) => {
+                if (currentTool === 'draw' || e.touches.length !== 1) {
+                    validSwipe = false;
+                    return;
+                }
+                touchStartY = e.touches[0].clientY;
+                startAtTop = vp.scrollTop <= 4;
+                startAtBottom = vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 4;
+                validSwipe = true;
+            }, { passive: true });
+
+            vp.addEventListener('touchend', (e) => {
+                if (!validSwipe || pageWheelLock || e.changedTouches.length !== 1) return;
+                const tab = getActiveTab();
+                if (!tab || tab.pages.length <= 1) return;
+
+                const deltaY = e.changedTouches[0].clientY - touchStartY;
+                const threshold = 55;
+
+                // 手指下滑（deltaY > 0）且原本已在最頂部 → 上一頁
+                if (deltaY > threshold && startAtTop && tab.currentPageIdx > 0) {
+                    pageWheelLock = true;
+                    goToPage(tab.currentPageIdx - 1, 'bottom').finally(() => {
+                        setTimeout(() => { pageWheelLock = false; }, 350);
+                    });
+                }
+                // 手指上滑（deltaY < 0）且原本已在最底部 → 下一頁
+                else if (deltaY < -threshold && startAtBottom && tab.currentPageIdx < tab.pages.length - 1) {
+                    pageWheelLock = true;
+                    goToPage(tab.currentPageIdx + 1, 'top').finally(() => {
+                        setTimeout(() => { pageWheelLock = false; }, 350);
+                    });
+                }
+            }, { passive: true });
+        })();
 
         // ====== 左側縮圖側邊欄分隔線拖曳 ======
         (function setupSidebarResizer() {
@@ -2302,8 +2916,11 @@
                         const canvas = await compositePageToCanvas(tab, pData, 2, false);
                         const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.92));
                         const img = await outDoc.embedJpg(jpgBytes);
-                        const page = outDoc.addPage([pData.width, pData.height]);
-                        page.drawImage(img, { x: 0, y: 0, width: pData.width, height: pData.height });
+                        const rotated = pData.rotation % 180 !== 0;
+                        const pw = rotated ? pData.height : pData.width;
+                        const ph = rotated ? pData.width : pData.height;
+                        const page = outDoc.addPage([pw, ph]);
+                        page.drawImage(img, { x: 0, y: 0, width: pw, height: ph });
                     }
                 }
                 const pdfBytes = await outDoc.save();
@@ -2314,6 +2931,93 @@
             } catch (err) {
                 console.error(err);
                 showToast(`匯出失敗：${err.message}`, 'error');
+            }
+        }
+
+        // ====== 匯出 Word (.doc) ======
+        async function exportCurrentWord() {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            showToast('正在產生 Word 檔案，請稍候...', 'info');
+            try {
+                const sections = [];
+                for (let i = 0; i < tab.pages.length; i++) {
+                    const pData = tab.pages[i];
+                    const canvas = await compositePageToCanvas(tab, pData, 1.5, false);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                    const pageBreak = i < tab.pages.length - 1 ? 'page-break-after: always;' : '';
+                    sections.push(`<div style="${pageBreak} text-align:center; margin:0; padding:0;"><img src="${imgData}" style="max-width:100%; height:auto; display:block; margin:0 auto;" /></div>`);
+                }
+                const htmlDoc = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(tab.name.replace(/\.pdf$/i, ''))}</title>
+<style>
+  @page { margin: 0.5cm; }
+  body { margin: 0; padding: 0; }
+</style>
+</head>
+<body>${sections.join('')}</body>
+</html>`;
+                const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
+                triggerDownload(blob, tab.name.replace(/\.pdf$/i, '') + '.doc');
+                showToast('Word (.doc) 匯出成功！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`匯出 Word 失敗：${err.message}`, 'error');
+            }
+        }
+
+        // ====== 匯出 PowerPoint (.pptx) ======
+        async function exportCurrentPpt() {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            if (typeof PptxGenJS === 'undefined') {
+                return showToast('PPT 匯出元件尚未載入，請確認網路連線', 'error');
+            }
+            showToast('正在產生 PowerPoint (.pptx) 檔案，請稍候...', 'info');
+            try {
+                const pptx = new PptxGenJS();
+                pptx.title = tab.name.replace(/\.pdf$/i, '');
+                const first = tab.pages[0];
+                const firstRot = first.rotation % 180 !== 0;
+                const fw = firstRot ? first.height : first.width;
+                const fh = firstRot ? first.width : first.height;
+                const isLandscape = fw >= fh;
+                pptx.defineLayout({
+                    name: 'PDF_CUSTOM',
+                    width: fw / 72,
+                    height: fh / 72
+                });
+                pptx.layout = 'PDF_CUSTOM';
+
+                for (let i = 0; i < tab.pages.length; i++) {
+                    const pData = tab.pages[i];
+                    const canvas = await compositePageToCanvas(tab, pData, 1.5, false);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                    const slide = pptx.addSlide();
+                    const pRot = pData.rotation % 180 !== 0;
+                    const pw = pRot ? pData.height : pData.width;
+                    const ph = pRot ? pData.width : pData.height;
+                    const slideW = fw / 72;
+                    const slideH = fh / 72;
+                    const scaleFit = Math.min(slideW / (pw / 72), slideH / (ph / 72));
+                    const drawW = (pw / 72) * scaleFit;
+                    const drawH = (ph / 72) * scaleFit;
+                    slide.addImage({
+                        data: imgData,
+                        x: (slideW - drawW) / 2,
+                        y: (slideH - drawH) / 2,
+                        w: drawW,
+                        h: drawH
+                    });
+                }
+                await pptx.writeFile({ fileName: tab.name.replace(/\.pdf$/i, '') + '.pptx' });
+                showToast('PowerPoint (.pptx) 匯出成功！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`匯出 PPT 失敗：${err.message}`, 'error');
             }
         }
 
@@ -2821,7 +3525,28 @@
         $('emptyNewBlankBtn').addEventListener('click', createNewBlankTab);
         $('openHelpBtn').addEventListener('click', switchToHelpTab);
         $('emptyOpenHelpBtn').addEventListener('click', switchToHelpTab);
-        $('exportPdfBtn').addEventListener('click', openExportModal);
+        const exportDropdownMenu = $('exportDropdownMenu');
+        $('exportMenuBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            exportDropdownMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#exportMenuWrap')) {
+                exportDropdownMenu.classList.add('hidden');
+            }
+        });
+        $('exportPdfBtn').addEventListener('click', () => {
+            exportDropdownMenu.classList.add('hidden');
+            openExportModal();
+        });
+        $('exportWordBtn').addEventListener('click', () => {
+            exportDropdownMenu.classList.add('hidden');
+            exportCurrentWord();
+        });
+        $('exportPptBtn').addEventListener('click', () => {
+            exportDropdownMenu.classList.add('hidden');
+            exportCurrentPpt();
+        });
 
         $('pdfFileInput').addEventListener('change', async (e) => {
             const files = Array.from(e.target.files || []);
@@ -2913,7 +3638,6 @@
                 console.warn('Service Worker 註冊失敗：', err);
             });
         }
-        // 當使用者從系統雙擊 PDF 或「開啟檔案 → 繁體中文 PDF 編輯器」啟動時
         if ('launchQueue' in window) {
             window.launchQueue.setConsumer(async (launchParams) => {
                 if (!launchParams.files || !launchParams.files.length) return;
