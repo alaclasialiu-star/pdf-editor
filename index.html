@@ -580,6 +580,7 @@
         body.is-light-theme #watermarkModal > div,
         body.is-light-theme #pageNumberModal > div,
         body.is-light-theme #passwordModal > div,
+        body.is-light-theme #officeExportModal > div,
         body.is-light-theme #openPasswordModal > div {
             background-color: var(--t-panel) !important;
             border-color: var(--t-border) !important;
@@ -931,20 +932,11 @@
                         <div class="my-1 border-t border-slate-800"></div>
                         <button id="exportWordBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
                             <i class="fa-regular fa-file-word text-sky-400 w-4 text-center"></i>
-                            <span>匯出 Word（圖片保真）</span>
+                            <span>匯出 Word (.doc) 設定...</span>
                         </button>
-                        <button id="exportEditableWordBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
-                            <i class="fa-solid fa-file-pen text-cyan-400 w-4 text-center"></i>
-                            <span>匯出可編輯 Word (.doc)</span>
-                        </button>
-                        <div class="my-1 border-t border-slate-800"></div>
                         <button id="exportPptBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
                             <i class="fa-regular fa-file-powerpoint text-orange-400 w-4 text-center"></i>
-                            <span>匯出 PPT（圖片保真）</span>
-                        </button>
-                        <button id="exportEditablePptBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
-                            <i class="fa-solid fa-layer-group text-amber-400 w-4 text-center"></i>
-                            <span>匯出可編輯 PPT (.pptx)</span>
+                            <span>匯出 PPT (.pptx) 設定...</span>
                         </button>
                     </div>
                 </div>
@@ -1765,6 +1757,58 @@
             <div class="flex justify-end gap-2">
                 <button id="cancelOpenPasswordBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg">取消</button>
                 <button id="confirmOpenPasswordBtn" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 font-semibold text-white rounded-lg">解密開啟</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Word / PPT 匯出設定彈窗 -->
+    <div id="officeExportModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 id="officeExportTitle" class="text-sm font-bold text-white"><i class="fa-solid fa-file-export text-indigo-400 mr-2"></i>匯出設定</h3>
+                <button id="closeOfficeExportBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div class="space-y-1">
+                    <label class="text-slate-400">頁面範圍</label>
+                    <select id="officePageScope" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white">
+                        <option value="all" selected>全部頁面</option>
+                        <option value="current">目前頁面</option>
+                        <option value="custom">自訂頁碼（例：1-3,5）</option>
+                    </select>
+                </div>
+                <div id="officeCustomPagesWrap" class="hidden space-y-1">
+                    <label class="text-slate-400">自訂頁碼（1 ~ <span id="officeMaxPageHint">1</span>）</label>
+                    <input type="text" id="officeCustomPagesInput" placeholder="例：1-3,5 或 2,4" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-slate-400">子集合篩選</label>
+                    <select id="officePageSubset" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white">
+                        <option value="all" selected>全部（奇數＋偶數頁）</option>
+                        <option value="odd">僅奇數頁（1, 3, 5...）</option>
+                        <option value="even">僅偶數頁（2, 4, 6...）</option>
+                    </select>
+                </div>
+                <div class="space-y-2 pt-2 border-t border-slate-800">
+                    <label class="flex items-center justify-between p-2 rounded-lg bg-slate-800 cursor-pointer">
+                        <span class="text-slate-200 font-medium">包含註解（標註、標籤、簽名、遮罩）</span>
+                        <input type="checkbox" id="officeIncludeAnnots" checked class="w-4 h-4 accent-indigo-500" />
+                    </label>
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-800">
+                        <span class="text-slate-200 font-medium">將整個頁面內容轉換為圖像</span>
+                        <select id="officeAsImageSelect" class="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-white">
+                            <option value="no" selected>否（拆分文字與圖片可編輯）</option>
+                            <option value="yes">是（圖片保真不拆解）</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="officeExportPreviewHint" class="text-[11px] text-slate-400 leading-relaxed">
+                    可編輯模式會合併同一行文字區塊，並保留 PDF 原始底圖中的圖片與線條作為背景圖層。
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-800 flex justify-end gap-2">
+                <button id="cancelOfficeExportBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-white rounded-lg">取消</button>
+                <button id="confirmOfficeExportBtn" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white rounded-lg">開始匯出</button>
             </div>
         </div>
     </div>
@@ -3567,35 +3611,173 @@
             }
         }
 
+        // ====== Office 匯出篩選與輔助 ======
+        let officeExportFormat = 'word'; // 'word' | 'ppt'
+
+        function getFilteredOfficePages(tab, scope, customRaw, subset) {
+            const total = tab.pages.length;
+            let indices = [];
+            if (scope === 'current') {
+                indices = [tab.currentPageIdx];
+            } else if (scope === 'custom') {
+                const set = new Set();
+                (customRaw || '').split(/[,\s，]+/).forEach(part => {
+                    if (!part) return;
+                    if (part.includes('-')) {
+                        const [a, b] = part.split('-').map(n => parseInt(n, 10));
+                        if (!isNaN(a) && !isNaN(b)) {
+                            const s = Math.max(1, Math.min(a, b));
+                            const e = Math.min(total, Math.max(a, b));
+                            for (let p = s; p <= e; p++) set.add(p - 1);
+                        }
+                    } else {
+                        const p = parseInt(part, 10);
+                        if (!isNaN(p) && p >= 1 && p <= total) set.add(p - 1);
+                    }
+                });
+                indices = Array.from(set).sort((a, b) => a - b);
+                if (!indices.length) throw new Error(`請輸入有效的頁碼（1 ~ ${total}）`);
+            } else {
+                indices = Array.from({ length: total }, (_, i) => i);
+            }
+
+            if (subset === 'odd') indices = indices.filter(idx => (idx + 1) % 2 === 1);
+            else if (subset === 'even') indices = indices.filter(idx => (idx + 1) % 2 === 0);
+
+            if (!indices.length) throw new Error('依目前篩選條件沒有符合的頁面');
+            return indices.map(idx => ({ pageIdx: idx, pData: tab.pages[idx] }));
+        }
+
+        function clonePageForExport(pData, includeAnnots) {
+            if (includeAnnots) return pData;
+            return { ...pData, annotations: [] };
+        }
+
+        async function extractMergedTextLines(tab, pData) {
+            if (!(pData.sourceIdx >= 0 && tab.sources[pData.sourceIdx])) return [];
+            const page = await tab.sources[pData.sourceIdx].pdfDoc.getPage(pData.sourcePageIdx + 1);
+            const vp = page.getViewport({ scale: 1, rotation: (page.rotate + pData.rotation) % 360 });
+            const tc = await page.getTextContent();
+            const blocks = [];
+
+            tc.items.forEach(item => {
+                const str = (item.str || '');
+                if (!str.trim()) return;
+                const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
+                const x = tx[4];
+                const y = tx[5];
+                const fontPt = Math.max(6, Math.hypot(tx[2], tx[3]) || (item.height || 10));
+                const w = Math.max(fontPt * 0.5, item.width || str.length * fontPt * 0.55);
+
+                // 合併同一行、相鄰且字級相近的文字區塊（避免一個字一個文字框）
+                const target = blocks.find(b =>
+                    Math.abs(b.y - y) <= Math.max(4, fontPt * 0.4) &&
+                    Math.abs(b.fontPt - fontPt) <= 2.5 &&
+                    x >= b.maxX - 4 &&
+                    x <= b.maxX + Math.max(18, fontPt * 1.4)
+                );
+                if (target) {
+                    const gap = x - target.maxX;
+                    const sep = gap > fontPt * 0.35 ? ' ' : '';
+                    target.text += sep + str.trim();
+                    target.maxX = Math.max(target.maxX, x + w);
+                } else {
+                    blocks.push({ x, y, maxX: x + w, fontPt, text: str.trim() });
+                }
+            });
+
+            blocks.sort((a, b) => (Math.abs(a.y - b.y) > 4 ? a.y - b.y : a.x - b.x));
+            return blocks;
+        }
+
+        // 產生保留 PDF 原始底圖（圖片與線條）但淡化文字重疊的背景圖層
+        async function renderBackgroundArtCanvas(tab, pData, scale = 1.5) {
+            const canvas = document.createElement('canvas');
+            await renderPageToCanvas(tab, { ...pData, annotations: [] }, canvas, scale);
+            const ctx = canvas.getContext('2d');
+            // 稍微提高亮度／柔化底圖，讓上層可編輯文字方塊更清晰易讀，同時保留圖片與線條
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            return canvas;
+        }
+
         // ====== 匯出 Word (.doc) ======
-        async function exportCurrentWord() {
+        async function exportCurrentWord(opts = {}) {
             const tab = getActiveTab();
             if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
-            showToast('正在產生 Word 檔案，請稍候...', 'info');
+            const scope = opts.scope || 'all';
+            const customPages = opts.customPages || '';
+            const subset = opts.subset || 'all';
+            const includeAnnots = opts.includeAnnots !== false;
+            const asImage = opts.asImage !== false;
+
+            const targets = getFilteredOfficePages(tab, scope, customPages, subset);
+            showToast(`正在產生 Word 檔案（共 ${targets.length} 頁）...`, 'info');
             try {
                 const sections = [];
-                for (let i = 0; i < tab.pages.length; i++) {
-                    const pData = tab.pages[i];
-                    const canvas = await compositePageToCanvas(tab, pData, 1.5, false);
-                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
-                    const pageBreak = i < tab.pages.length - 1 ? 'page-break-after: always;' : '';
-                    sections.push(`<div style="${pageBreak} text-align:center; margin:0; padding:0;"><img src="${imgData}" style="max-width:100%; height:auto; display:block; margin:0 auto;" /></div>`);
+                const pxToRatio = 1 / (tab.zoom * 1.2);
+
+                for (let i = 0; i < targets.length; i++) {
+                    const { pageIdx, pData } = targets[i];
+                    const effPage = clonePageForExport(pData, includeAnnots);
+                    const pageBreak = i < targets.length - 1 ? 'page-break-after: always;' : '';
+
+                    if (asImage) {
+                        const canvas = await compositePageToCanvas(tab, effPage, 1.5, false);
+                        const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                        sections.push(`<div style="${pageBreak} text-align:center; margin:0; padding:0;"><img src="${imgData}" style="max-width:100%; height:auto; display:block; margin:0 auto;" /></div>`);
+                    } else {
+                        const bodyParts = [];
+                        const lines = await extractMergedTextLines(tab, effPage);
+                        lines.forEach(line => {
+                            bodyParts.push(`<p style="margin:4px 0; font-size:${Math.min(28, Math.round(line.fontPt))}pt; line-height:1.35;">${escapeHtml(line.text)}</p>`);
+                        });
+
+                        if (includeAnnots && effPage.annotations && effPage.annotations.length > 0) {
+                            const annotParts = [];
+                            effPage.annotations.forEach(obj => {
+                                if (obj.type === 'text' && obj.text) {
+                                    const fsPt = Math.max(9, Math.round((obj.fontSize || 16) * pxToRatio * 0.75));
+                                    annotParts.push(`<p style="margin:4px 0; font-size:${fsPt}pt; color:${obj.color || '#111827'}; font-weight:${obj.bold ? 'bold' : 'normal'}; font-style:${obj.italic ? 'italic' : 'normal'};">${escapeHtml(obj.text)}</p>`);
+                                } else if (obj.type === 'label' && obj.text) {
+                                    annotParts.push(`<p style="margin:4px 0;"><span style="display:inline-block; padding:2px 8px; border:1px solid ${obj.color || '#15803d'}; color:${obj.color || '#15803d'}; font-weight:bold;">${escapeHtml(obj.text)}</span></p>`);
+                                } else if (obj.type === 'image' && obj.src) {
+                                    annotParts.push(`<p style="margin:6px 0;"><img src="${obj.src}" style="max-width:260px; height:auto;" /></p>`);
+                                }
+                            });
+                            if (annotParts.length) {
+                                bodyParts.push(`<div style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;">${annotParts.join('')}</div>`);
+                            }
+                        }
+
+                        if (!bodyParts.length) {
+                            const canvas = await compositePageToCanvas(tab, effPage, 1.5, false);
+                            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                            bodyParts.push(`<div style="text-align:center;"><img src="${imgData}" style="max-width:100%; height:auto;" /></div>`);
+                        }
+
+                        sections.push(`<div style="${pageBreak} margin:0; padding:0;"><h4 style="color:#64748b;font-size:10pt;margin:0 0 6px 0;">第 ${pageIdx + 1} 頁</h4>${bodyParts.join('')}</div>`);
+                    }
                 }
+
                 const htmlDoc = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(tab.name.replace(/\.pdf$/i, ''))}</title>
 <style>
-  @page { margin: 0.5cm; }
-  body { margin: 0; padding: 0; }
+  @page { margin: 1.2cm; }
+  body { margin: 0; padding: 0; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; color: #0f172a; }
 </style>
 </head>
 <body>${sections.join('')}</body>
 </html>`;
+                const suffix = asImage ? '.doc' : '_editable.doc';
                 const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
-                triggerDownload(blob, tab.name.replace(/\.pdf$/i, '') + '.doc');
-                showToast('Word (.doc) 匯出成功！', 'success');
+                triggerDownload(blob, tab.name.replace(/\.pdf$/i, '') + suffix);
+                showToast(`Word (${suffix}) 匯出成功！`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast(`匯出 Word 失敗：${err.message}`, 'error');
@@ -3603,163 +3785,24 @@
         }
 
         // ====== 匯出 PowerPoint (.pptx) ======
-        async function exportCurrentPpt() {
+        async function exportCurrentPpt(opts = {}) {
             const tab = getActiveTab();
             if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
             if (typeof PptxGenJS === 'undefined') {
                 return showToast('PPT 匯出元件尚未載入，請確認網路連線', 'error');
             }
-            showToast('正在產生 PowerPoint (.pptx) 檔案，請稍候...', 'info');
+            const scope = opts.scope || 'all';
+            const customPages = opts.customPages || '';
+            const subset = opts.subset || 'all';
+            const includeAnnots = opts.includeAnnots !== false;
+            const asImage = opts.asImage !== false;
+
+            const targets = getFilteredOfficePages(tab, scope, customPages, subset);
+            showToast(`正在產生 PowerPoint 檔案（共 ${targets.length} 頁）...`, 'info');
             try {
                 const pptx = new PptxGenJS();
                 pptx.title = tab.name.replace(/\.pdf$/i, '');
-                const first = tab.pages[0];
-                const firstRot = first.rotation % 180 !== 0;
-                const fw = firstRot ? first.height : first.width;
-                const fh = firstRot ? first.width : first.height;
-                const isLandscape = fw >= fh;
-                pptx.defineLayout({
-                    name: 'PDF_CUSTOM',
-                    width: fw / 72,
-                    height: fh / 72
-                });
-                pptx.layout = 'PDF_CUSTOM';
-
-                for (let i = 0; i < tab.pages.length; i++) {
-                    const pData = tab.pages[i];
-                    const canvas = await compositePageToCanvas(tab, pData, 1.5, false);
-                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
-                    const slide = pptx.addSlide();
-                    const pRot = pData.rotation % 180 !== 0;
-                    const pw = pRot ? pData.height : pData.width;
-                    const ph = pRot ? pData.width : pData.height;
-                    const slideW = fw / 72;
-                    const slideH = fh / 72;
-                    const scaleFit = Math.min(slideW / (pw / 72), slideH / (ph / 72));
-                    const drawW = (pw / 72) * scaleFit;
-                    const drawH = (ph / 72) * scaleFit;
-                    slide.addImage({
-                        data: imgData,
-                        x: (slideW - drawW) / 2,
-                        y: (slideH - drawH) / 2,
-                        w: drawW,
-                        h: drawH
-                    });
-                }
-                await pptx.writeFile({ fileName: tab.name.replace(/\.pdf$/i, '') + '.pptx' });
-                showToast('PowerPoint (.pptx) 匯出成功！', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast(`匯出 PPT 失敗：${err.message}`, 'error');
-            }
-        }
-
-        // ====== 匯出可編輯 Word (.doc)：拆分 PDF 原生文字與標註物件 ======
-        async function exportEditableWord() {
-            const tab = getActiveTab();
-            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
-            showToast('正在解析文字與圖層並產生可編輯 Word...', 'info');
-            try {
-                const sections = [];
-                const pxToRatio = 1 / (tab.zoom * 1.2);
-
-                for (let i = 0; i < tab.pages.length; i++) {
-                    const pData = tab.pages[i];
-                    const pageBreak = i < tab.pages.length - 1 ? 'page-break-after: always;' : '';
-                    let bodyParts = [];
-
-                    // 1. 解析 PDF 原生文字層並依 Y 座標分行組成可編輯段落
-                    if (pData.sourceIdx >= 0 && tab.sources[pData.sourceIdx]) {
-                        const page = await tab.sources[pData.sourceIdx].pdfDoc.getPage(pData.sourcePageIdx + 1);
-                        const vp = page.getViewport({ scale: 1, rotation: (page.rotate + pData.rotation) % 360 });
-                        const tc = await page.getTextContent();
-                        const lines = [];
-
-                        tc.items.forEach(item => {
-                            const str = (item.str || '').trim();
-                            if (!str) return;
-                            const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
-                            const x = tx[4];
-                            const y = tx[5];
-                            const fs = Math.max(8, Math.round(Math.hypot(tx[2], tx[3]) || (item.height || 10)));
-                            // 尋找相近 Y 座標的既有行（容許 5pt 誤差）
-                            let line = lines.find(l => Math.abs(l.y - y) <= Math.max(5, fs * 0.45));
-                            if (!line) {
-                                line = { y, fs, items: [] };
-                                lines.push(line);
-                            }
-                            line.items.push({ x, str });
-                        });
-
-                        lines.sort((a, b) => a.y - b.y);
-                        lines.forEach(line => {
-                            line.items.sort((a, b) => a.x - b.x);
-                            const text = line.items.map(it => it.str).join(' ');
-                            bodyParts.push(`<p style="margin:4px 0; font-size:${Math.min(28, line.fs)}pt; line-height:1.35;">${escapeHtml(text)}</p>`);
-                        });
-                    }
-
-                    // 2. 附加使用者在編輯器插入的文字、標籤、圖片／簽名
-                    if (pData.annotations && pData.annotations.length > 0) {
-                        const annotParts = [];
-                        pData.annotations.forEach(obj => {
-                            if (obj.type === 'text' && obj.text) {
-                                const fsPt = Math.max(9, Math.round((obj.fontSize || 16) * pxToRatio * 0.75));
-                                annotParts.push(`<p style="margin:4px 0; font-size:${fsPt}pt; color:${obj.color || '#111827'}; font-weight:${obj.bold ? 'bold' : 'normal'}; font-style:${obj.italic ? 'italic' : 'normal'};">${escapeHtml(obj.text)}</p>`);
-                            } else if (obj.type === 'label' && obj.text) {
-                                annotParts.push(`<p style="margin:4px 0;"><span style="display:inline-block; padding:2px 8px; border:1px solid ${obj.color || '#15803d'}; color:${obj.color || '#15803d'}; font-weight:bold;">${escapeHtml(obj.text)}</span></p>`);
-                            } else if (obj.type === 'image' && obj.src) {
-                                annotParts.push(`<p style="margin:6px 0;"><img src="${obj.src}" style="max-width:260px; height:auto;" /></p>`);
-                            }
-                        });
-                        if (annotParts.length) {
-                            bodyParts.push(`<div style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;">${annotParts.join('')}</div>`);
-                        }
-                    }
-
-                    // 3. 若為掃描檔（無任何原生文字層與標註），退回置入該頁高解析圖片避免輸出空白
-                    if (!bodyParts.length) {
-                        const canvas = await compositePageToCanvas(tab, pData, 1.5, false);
-                        const imgData = canvas.toDataURL('image/jpeg', 0.9);
-                        bodyParts.push(`<div style="text-align:center;"><img src="${imgData}" style="max-width:100%; height:auto;" /></div>`);
-                    }
-
-                    sections.push(`<div style="${pageBreak} margin:0; padding:0;">${bodyParts.join('')}</div>`);
-                }
-
-                const htmlDoc = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8" />
-<title>${escapeHtml(tab.name.replace(/\.pdf$/i, ''))}</title>
-<style>
-  @page { margin: 1.5cm; }
-  body { font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; color: #0f172a; }
-</style>
-</head>
-<body>${sections.join('')}</body>
-</html>`;
-                const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
-                triggerDownload(blob, tab.name.replace(/\.pdf$/i, '') + '_editable.doc');
-                showToast('可編輯 Word (.doc) 匯出成功！', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast(`匯出可編輯 Word 失敗：${err.message}`, 'error');
-            }
-        }
-
-        // ====== 匯出可編輯 PPT (.pptx)：拆分原生文字方塊與標註圖片 ======
-        async function exportEditablePpt() {
-            const tab = getActiveTab();
-            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
-            if (typeof PptxGenJS === 'undefined') {
-                return showToast('PPT 匯出元件尚未載入，請確認網路連線', 'error');
-            }
-            showToast('正在拆分文字與圖片並產生可編輯 PPT...', 'info');
-            try {
-                const pptx = new PptxGenJS();
-                pptx.title = tab.name.replace(/\.pdf$/i, '');
-                const first = tab.pages[0];
+                const first = targets[0].pData;
                 const firstRot = first.rotation % 180 !== 0;
                 const fw = firstRot ? first.height : first.width;
                 const fh = firstRot ? first.width : first.height;
@@ -3770,119 +3813,130 @@
 
                 const pxToPt = 1 / (tab.zoom * 1.2);
 
-                for (let i = 0; i < tab.pages.length; i++) {
-                    const pData = tab.pages[i];
+                for (let i = 0; i < targets.length; i++) {
+                    const { pData } = targets[i];
+                    const effPage = clonePageForExport(pData, includeAnnots);
                     const slide = pptx.addSlide();
-                    const pRot = pData.rotation % 180 !== 0;
-                    const pw = pRot ? pData.height : pData.width;
-                    const ph = pRot ? pData.width : pData.height;
+                    const pRot = effPage.rotation % 180 !== 0;
+                    const pw = pRot ? effPage.height : effPage.width;
+                    const ph = pRot ? effPage.width : effPage.height;
                     const scaleFit = Math.min(slideW / (pw / 72), slideH / (ph / 72));
-                    const offsetX = (slideW - (pw / 72) * scaleFit) / 2;
-                    const offsetY = (slideH - (ph / 72) * scaleFit) / 2;
+                    const drawW = (pw / 72) * scaleFit;
+                    const drawH = (ph / 72) * scaleFit;
+                    const offsetX = (slideW - drawW) / 2;
+                    const offsetY = (slideH - drawH) / 2;
 
-                    let hasNativeText = false;
+                    if (asImage) {
+                        const canvas = await compositePageToCanvas(tab, effPage, 1.5, false);
+                        const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                        slide.addImage({ data: imgData, x: offsetX, y: offsetY, w: drawW, h: drawH });
+                    } else {
+                        // 1. 保留 PDF 原始底圖中的圖片與線條作為背景圖層
+                        const bgCanvas = await renderBackgroundArtCanvas(tab, effPage, 1.5);
+                        slide.addImage({ data: bgCanvas.toDataURL('image/jpeg', 0.88), x: offsetX, y: offsetY, w: drawW, h: drawH });
 
-                    // 1. 解析 PDF 原生文字層轉為獨立可編輯文字方塊
-                    if (pData.sourceIdx >= 0 && tab.sources[pData.sourceIdx]) {
-                        const page = await tab.sources[pData.sourceIdx].pdfDoc.getPage(pData.sourcePageIdx + 1);
-                        const vp = page.getViewport({ scale: 1, rotation: (page.rotate + pData.rotation) % 360 });
-                        const tc = await page.getTextContent();
-
-                        tc.items.forEach(item => {
-                            const str = item.str || '';
-                            if (!str.trim()) return;
-                            hasNativeText = true;
-                            const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
-                            const fontPt = Math.max(6, Math.hypot(tx[2], tx[3]) || (item.height || 10));
-                            const xIn = offsetX + (tx[4] / 72) * scaleFit;
-                            const yIn = offsetY + ((tx[5] - fontPt) / 72) * scaleFit;
-                            const wIn = Math.max(0.25, ((item.width || str.length * fontPt * 0.6) / 72) * scaleFit * 1.15);
-                            const hIn = Math.max(0.18, (fontPt * 1.35 / 72) * scaleFit);
-
-                            slide.addText(str, {
-                                x: xIn,
-                                y: yIn,
-                                w: wIn,
-                                h: hIn,
-                                fontSize: Math.max(6, +(fontPt * scaleFit).toFixed(1)),
+                        // 2. 合併同一行文字區塊後轉為獨立可編輯文字方塊
+                        const blocks = await extractMergedTextLines(tab, effPage);
+                        blocks.forEach(b => {
+                            const xIn = offsetX + (b.x / 72) * scaleFit;
+                            const yIn = offsetY + ((b.y - b.fontPt) / 72) * scaleFit;
+                            const wIn = Math.max(0.4, ((b.maxX - b.x) / 72) * scaleFit * 1.08);
+                            const hIn = Math.max(0.22, (b.fontPt * 1.35 / 72) * scaleFit);
+                            slide.addText(b.text, {
+                                x: xIn, y: yIn, w: wIn, h: hIn,
+                                fontSize: Math.max(6, +(b.fontPt * scaleFit).toFixed(1)),
                                 fontFace: 'Microsoft JhengHei',
                                 color: '111827',
                                 margin: 0
                             });
                         });
-                    }
 
-                    // 2. 若為掃描檔（無任何原生文字層），將頁面底圖置入作為背景
-                    if (!hasNativeText) {
-                        const bgCanvas = document.createElement('canvas');
-                        await renderPageToCanvas(tab, pData, bgCanvas, 1.5);
-                        const bgData = bgCanvas.toDataURL('image/jpeg', 0.9);
-                        slide.addImage({
-                            data: bgData,
-                            x: offsetX,
-                            y: offsetY,
-                            w: (pw / 72) * scaleFit,
-                            h: (ph / 72) * scaleFit
-                        });
-                    }
+                        // 3. 若勾選「包含註解」，將標註物件輸出為可編輯圖層
+                        if (includeAnnots) {
+                            for (const obj of (effPage.annotations || [])) {
+                                const xIn = offsetX + ((obj.x * pxToPt) / 72) * scaleFit;
+                                const yIn = offsetY + ((obj.y * pxToPt) / 72) * scaleFit;
+                                const wIn = Math.max(0.15, ((obj.w * pxToPt) / 72) * scaleFit);
+                                const hIn = Math.max(0.12, ((obj.h * pxToPt) / 72) * scaleFit);
+                                const hexColor = (obj.color || '#111827').replace('#', '');
 
-                    // 3. 將使用者插入的標註物件（文字／標籤／圖片／遮罩）轉為獨立可編輯物件
-                    for (const obj of (pData.annotations || [])) {
-                        const xIn = offsetX + ((obj.x * pxToPt) / 72) * scaleFit;
-                        const yIn = offsetY + ((obj.y * pxToPt) / 72) * scaleFit;
-                        const wIn = Math.max(0.15, ((obj.w * pxToPt) / 72) * scaleFit);
-                        const hIn = Math.max(0.12, ((obj.h * pxToPt) / 72) * scaleFit);
-                        const hexColor = (obj.color || '#111827').replace('#', '');
-
-                        if (obj.type === 'text') {
-                            slide.addText(obj.text || '', {
-                                x: xIn, y: yIn, w: wIn, h: hIn,
-                                fontSize: Math.max(6, +((obj.fontSize || 16) * pxToPt * scaleFit).toFixed(1)),
-                                fontFace: 'Microsoft JhengHei',
-                                color: hexColor,
-                                bold: !!obj.bold,
-                                italic: !!obj.italic,
-                                rotate: obj.rotation || 0,
-                                margin: 0
-                            });
-                        } else if (obj.type === 'image' && obj.src) {
-                            slide.addImage({
-                                data: obj.src,
-                                x: xIn, y: yIn, w: wIn, h: hIn,
-                                rotate: obj.rotation || 0
-                            });
-                        } else if (obj.type === 'rect') {
-                            slide.addShape(pptx.ShapeType.rect, {
-                                x: xIn, y: yIn, w: wIn, h: hIn,
-                                fill: { color: hexColor, transparency: Math.round((1 - (obj.opacity ?? 0.45)) * 100) },
-                                line: { type: 'none' },
-                                rotate: obj.rotation || 0
-                            });
-                        } else if (obj.type === 'label') {
-                            const isWhiteText = ['pill', 'ribbon', 'badge-star'].includes(obj.labelStyle || 'pill');
-                            slide.addText(obj.text || '', {
-                                x: xIn, y: yIn, w: wIn, h: hIn,
-                                fontSize: Math.max(6, +((obj.fontSize || 14) * pxToPt * scaleFit).toFixed(1)),
-                                fontFace: 'Microsoft JhengHei',
-                                color: isWhiteText ? 'FFFFFF' : hexColor,
-                                fill: isWhiteText ? { color: hexColor } : undefined,
-                                bold: true,
-                                align: 'center',
-                                valign: 'middle',
-                                rotate: obj.rotation || 0,
-                                margin: 0
-                            });
+                                if (obj.type === 'text') {
+                                    slide.addText(obj.text || '', {
+                                        x: xIn, y: yIn, w: wIn, h: hIn,
+                                        fontSize: Math.max(6, +((obj.fontSize || 16) * pxToPt * scaleFit).toFixed(1)),
+                                        fontFace: 'Microsoft JhengHei', color: hexColor,
+                                        bold: !!obj.bold, italic: !!obj.italic, rotate: obj.rotation || 0, margin: 0
+                                    });
+                                } else if (obj.type === 'image' && obj.src) {
+                                    slide.addImage({ data: obj.src, x: xIn, y: yIn, w: wIn, h: hIn, rotate: obj.rotation || 0 });
+                                } else if (obj.type === 'rect') {
+                                    slide.addShape(pptx.ShapeType.rect, {
+                                        x: xIn, y: yIn, w: wIn, h: hIn,
+                                        fill: { color: hexColor, transparency: Math.round((1 - (obj.opacity ?? 0.45)) * 100) },
+                                        line: { type: 'none' }, rotate: obj.rotation || 0
+                                    });
+                                } else if (obj.type === 'label') {
+                                    const isWhiteText = ['pill', 'ribbon', 'badge-star'].includes(obj.labelStyle || 'pill');
+                                    slide.addText(obj.text || '', {
+                                        x: xIn, y: yIn, w: wIn, h: hIn,
+                                        fontSize: Math.max(6, +((obj.fontSize || 14) * pxToPt * scaleFit).toFixed(1)),
+                                        fontFace: 'Microsoft JhengHei', color: isWhiteText ? 'FFFFFF' : hexColor,
+                                        fill: isWhiteText ? { color: hexColor } : undefined,
+                                        bold: true, align: 'center', valign: 'middle', rotate: obj.rotation || 0, margin: 0
+                                    });
+                                }
+                            }
                         }
                     }
                 }
 
-                await pptx.writeFile({ fileName: tab.name.replace(/\.pdf$/i, '') + '_editable.pptx' });
-                showToast('可編輯 PPT (.pptx) 匯出成功！', 'success');
+                const suffix = asImage ? '.pptx' : '_editable.pptx';
+                await pptx.writeFile({ fileName: tab.name.replace(/\.pdf$/i, '') + suffix });
+                showToast(`PowerPoint (${suffix}) 匯出成功！`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast(`匯出可編輯 PPT 失敗：${err.message}`, 'error');
+                showToast(`匯出 PPT 失敗：${err.message}`, 'error');
             }
         }
+
+        function openOfficeExportModal(format) {
+            const tab = getActiveTab();
+            if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
+            officeExportFormat = format;
+            $('officeExportTitle').innerHTML = format === 'word'
+                ? '<i class="fa-regular fa-file-word text-sky-400 mr-2"></i>匯出 Word (.doc) 設定'
+                : '<i class="fa-regular fa-file-powerpoint text-orange-400 mr-2"></i>匯出 PPT (.pptx) 設定';
+            $('officeMaxPageHint').textContent = tab.pages.length;
+            $('officePageScope').value = 'all';
+            $('officeCustomPagesWrap').classList.add('hidden');
+            $('officeCustomPagesInput').value = '';
+            $('officePageSubset').value = 'all';
+            $('officeIncludeAnnots').checked = true;
+            $('officeAsImageSelect').value = 'no';
+            $('officeExportModal').classList.remove('hidden');
+            $('officeExportModal').classList.add('flex');
+        }
+        const closeOfficeExportModal = () => {
+            $('officeExportModal').classList.add('hidden');
+            $('officeExportModal').classList.remove('flex');
+        };
+        $('closeOfficeExportBtn').addEventListener('click', closeOfficeExportModal);
+        $('cancelOfficeExportBtn').addEventListener('click', closeOfficeExportModal);
+        $('officePageScope').addEventListener('change', (e) => {
+            $('officeCustomPagesWrap').classList.toggle('hidden', e.target.value !== 'custom');
+        });
+        $('confirmOfficeExportBtn').addEventListener('click', async () => {
+            const opts = {
+                scope: $('officePageScope').value,
+                customPages: $('officeCustomPagesInput').value,
+                subset: $('officePageSubset').value,
+                includeAnnots: $('officeIncludeAnnots').checked,
+                asImage: $('officeAsImageSelect').value === 'yes'
+            };
+            closeOfficeExportModal();
+            if (officeExportFormat === 'word') await exportCurrentWord(opts);
+            else await exportCurrentPpt(opts);
+        });
 
         // ====== 壓縮匯出 PDF ======
         let compressPreset = 'screen';
@@ -4404,19 +4458,11 @@
         });
         $('exportWordBtn').addEventListener('click', () => {
             exportDropdownMenu.classList.add('hidden');
-            exportCurrentWord();
+            openOfficeExportModal('word');
         });
         $('exportPptBtn').addEventListener('click', () => {
             exportDropdownMenu.classList.add('hidden');
-            exportCurrentPpt();
-        });
-        $('exportEditableWordBtn').addEventListener('click', () => {
-            exportDropdownMenu.classList.add('hidden');
-            exportEditableWord();
-        });
-        $('exportEditablePptBtn').addEventListener('click', () => {
-            exportDropdownMenu.classList.add('hidden');
-            exportEditablePpt();
+            openOfficeExportModal('ppt');
         });
 
         $('pdfFileInput').addEventListener('change', async (e) => {
