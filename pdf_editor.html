@@ -4404,17 +4404,48 @@
             }
         });
 
-        // ====== 列印文件 ======
+        // ====== 列印文件（修正空白頁溢出，支援直／橫式自動轉向與其他紙張尺寸） ======
         $('printDocBtn').addEventListener('click', async () => {
             const tab = getActiveTab();
             if (!tab) return showToast('請先開啟或建立 PDF 文件', 'warn');
             showToast('正在準備列印頁面，請稍候...', 'info');
             try {
-                const imgs = [];
+                const pagesHtml = [];
+                let firstW = 595, firstH = 842;
+                let hasPortrait = false, hasLandscape = false;
+                let allSameSize = true;
+
                 for (let i = 0; i < tab.pages.length; i++) {
-                    const canvas = await compositePageToCanvas(tab, tab.pages[i], 2, false);
-                    imgs.push(canvas.toDataURL('image/jpeg', 0.92));
+                    const pData = tab.pages[i];
+                    const rot = pData.rotation % 180 !== 0;
+                    const pw = Math.round(rot ? pData.height : pData.width);
+                    const ph = Math.round(rot ? pData.width : pData.height);
+                    if (i === 0) { firstW = pw; firstH = ph; }
+                    else if (Math.abs(pw - firstW) > 2 || Math.abs(ph - firstH) > 2) allSameSize = false;
+
+                    const isLand = pw > ph;
+                    if (isLand) hasLandscape = true; else hasPortrait = true;
+
+                    const canvas = await compositePageToCanvas(tab, pData, 2, false);
+                    const src = canvas.toDataURL('image/jpeg', 0.92);
+                    const orientClass = isLand ? 'landscape' : 'portrait';
+                    pagesHtml.push(`<div class="print-page ${orientClass}"><img src="${src}" /></div>`);
                 }
+
+                // 若整份文件尺寸一致，直接寫入該 PDF 原始尺寸；若混排直橫式，使用 CSS Named Pages 自動轉向
+                let pageSizeCss = '@page { margin: 0; }';
+                if (allSameSize) {
+                    pageSizeCss = `@page { size: ${firstW}pt ${firstH}pt; margin: 0; }`;
+                } else if (hasPortrait && hasLandscape) {
+                    pageSizeCss = `
+                        @page { margin: 0; }
+                        @page portrait_page { size: portrait; margin: 0; }
+                        @page landscape_page { size: landscape; margin: 0; }
+                        .print-page.portrait { page: portrait_page; }
+                        .print-page.landscape { page: landscape_page; }
+                    `;
+                }
+
                 const iframe = document.createElement('iframe');
                 iframe.style.position = 'fixed';
                 iframe.style.right = '0';
@@ -4428,11 +4459,32 @@
                 doc.open();
                 doc.write(`<!DOCTYPE html><html><head><title>${escapeHtml(tab.name)}</title>
                 <style>
-                    @page { margin: 0; }
-                    body { margin: 0; padding: 0; background: #fff; }
-                    img { display: block; width: 100%; height: auto; page-break-after: always; }
-                    img:last-child { page-break-after: auto; }
-                </style></head><body>${imgs.map(src => `<img src="${src}" />`).join('')}</body></html>`);
+                    ${pageSizeCss}
+                    * { box-sizing: border-box; }
+                    html, body { margin: 0; padding: 0; background: #fff; }
+                    .print-page {
+                        width: 100vw;
+                        height: 100vh;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        overflow: hidden;
+                        page-break-after: always;
+                        break-after: page;
+                    }
+                    .print-page:last-child {
+                        page-break-after: auto;
+                        break-after: auto;
+                    }
+                    .print-page img {
+                        max-width: 100%;
+                        max-height: 100%;
+                        width: auto;
+                        height: auto;
+                        object-fit: contain;
+                        display: block;
+                    }
+                </style></head><body>${pagesHtml.join('')}</body></html>`);
                 doc.close();
                 iframe.onload = () => {
                     setTimeout(() => {
