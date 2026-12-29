@@ -331,6 +331,9 @@
         body.is-light-theme #editToolbar #drawWidthLabel {
             color: var(--t-heading) !important;
         }
+        body.is-light-theme #permanentActionRow {
+            border-color: var(--t-border) !important;
+        }
         body.is-light-theme #tabBarOuter,
         body.is-light-theme #tabBar {
             background-color: var(--t-canvas) !important;
@@ -579,74 +582,79 @@
 
     </div>
 
-    <!-- 分頁列（常駐不隱藏：左側預覽列＋常用檔案動作，中間分頁籤，右側屬性／工具列＋縮放／全頁／匯出／主題／使用說明） -->
-    <div class="bg-slate-950 border-b border-slate-800 px-2 pt-1 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 shrink-0 z-30" id="tabBarOuter">
-        <div class="flex items-center gap-1 pb-1 shrink-0" id="tabBarLeftActions">
-            <button id="toggleThumbsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合左側頁面預覽列">
-                <i class="fa-solid fa-table-columns text-sky-400"></i><span class="hidden sm:inline">預覽列</span>
-            </button>
-            <button id="openPdfBtn" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1 shadow-sm" title="開啟 PDF（將在新分頁開啟）">
-                <i class="fa-solid fa-folder-open"></i><span class="hidden xl:inline">開啟 PDF</span>
-            </button>
-            <button id="mergePdfBtn" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="合併其他 PDF 到目前文件">
-                <i class="fa-solid fa-object-group text-amber-400"></i><span class="hidden xl:inline">合併 PDF</span>
-            </button>
-            <button id="ocrBtn" class="px-2 py-1 bg-purple-700 hover:bg-purple-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="雙引擎 OCR 辨識並匯出 Word / TXT">
-                <i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden xl:inline">OCR 辨識</span>
-            </button>
-        </div>
-        <div id="tabBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
-            <!-- 由 JS 動態產生 -->
-        </div>
-        <div id="tabBarToggleActions" class="flex items-center gap-1 pb-1 shrink-0">
-            <button id="togglePropsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合右側物件屬性列">
-                <i class="fa-solid fa-sliders text-amber-400"></i><span class="hidden sm:inline">屬性</span>
-            </button>
-            <button id="toggleToolbarsBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合上方編輯工具列">
-                <i class="fa-solid fa-toolbox text-emerald-400"></i><span class="hidden sm:inline">工具列</span>
-            </button>
-            <!-- 常駐縮放控制與全頁按鈕 -->
-            <div class="flex items-center bg-slate-800 rounded-md p-0.5 gap-0.5 border border-slate-700 shrink-0" id="permanentZoomGroup">
-                <button id="zoomOutBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="縮小"><i class="fa-solid fa-minus"></i></button>
-                <input type="range" id="zoomSlider" min="10" max="300" step="5" value="100" class="w-14 xl:w-20 accent-blue-500 cursor-pointer hidden md:block" title="拖曳調整顯示比率" />
-                <span id="zoomLabel" class="text-[11px] font-mono text-slate-200 min-w-[36px] text-center">100%</span>
-                <button id="zoomInBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="放大"><i class="fa-solid fa-plus"></i></button>
-                <button id="fitPageBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700 border-l border-slate-700/80 ml-0.5 flex items-center gap-0.5" title="調整到整頁完整顯示比率">
-                    <i class="fa-solid fa-expand"></i><span class="hidden xl:inline">全頁</span>
+    <!-- 常駐功能列與獨立分頁籤列（避免分頁籤被兩側按鈕擠壓遮擋，並精簡主題選單寬度） -->
+    <div class="bg-slate-950 border-b border-slate-800 shrink-0 z-30" id="tabBarOuter">
+        <!-- 第一行：常駐功能列 -->
+        <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800/70" id="permanentActionRow">
+            <div class="flex items-center gap-1 shrink-0" id="tabBarLeftActions">
+                <button id="toggleThumbsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合左側頁面預覽列">
+                    <i class="fa-solid fa-table-columns text-sky-400"></i><span class="hidden sm:inline">預覽列</span>
+                </button>
+                <button id="openPdfBtn" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1 shadow-sm" title="開啟 PDF（將在新分頁開啟）">
+                    <i class="fa-solid fa-folder-open"></i><span class="hidden md:inline">開啟 PDF</span>
+                </button>
+                <button id="mergePdfBtn" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="合併其他 PDF 到目前文件">
+                    <i class="fa-solid fa-object-group text-amber-400"></i><span class="hidden md:inline">合併 PDF</span>
+                </button>
+                <button id="ocrBtn" class="px-2 py-1 bg-purple-700 hover:bg-purple-600 text-white text-[11px] font-medium rounded-md transition flex items-center gap-1" title="雙引擎 OCR 辨識並匯出 Word / TXT">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden md:inline">OCR 辨識</span>
                 </button>
             </div>
-            <div class="relative inline-block" id="exportMenuWrap">
-                <button id="exportMenuBtn" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold rounded-md transition flex items-center gap-1 shadow-sm" title="匯出檔案（PDF / Word / PPT）">
-                    <i class="fa-solid fa-download"></i><span class="hidden sm:inline">匯出</span><i class="fa-solid fa-chevron-down text-[9px] opacity-80"></i>
+            <div id="tabBarToggleActions" class="flex flex-wrap items-center gap-1 shrink-0 ml-auto">
+                <button id="togglePropsPanelBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合右側物件屬性列">
+                    <i class="fa-solid fa-sliders text-amber-400"></i><span class="hidden sm:inline">屬性</span>
                 </button>
-                <div id="exportDropdownMenu" class="hidden absolute right-0 mt-1.5 w-44 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 text-xs">
-                    <button id="exportPdfBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
-                        <i class="fa-solid fa-file-pdf text-rose-400 w-4 text-center"></i>
-                        <span>匯出 PDF（含壓縮）</span>
-                    </button>
-                    <button id="exportWordBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
-                        <i class="fa-regular fa-file-word text-sky-400 w-4 text-center"></i>
-                        <span>匯出 Word (.doc)</span>
-                    </button>
-                    <button id="exportPptBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
-                        <i class="fa-regular fa-file-powerpoint text-orange-400 w-4 text-center"></i>
-                        <span>匯出 PPT (.pptx)</span>
+                <button id="toggleToolbarsBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-md text-[11px] font-medium flex items-center gap-1 transition" title="展開/收合上方編輯工具列">
+                    <i class="fa-solid fa-toolbox text-emerald-400"></i><span class="hidden sm:inline">工具列</span>
+                </button>
+                <!-- 常駐縮放控制與全頁按鈕 -->
+                <div class="flex items-center bg-slate-800 rounded-md p-0.5 gap-0.5 border border-slate-700 shrink-0" id="permanentZoomGroup">
+                    <button id="zoomOutBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="縮小"><i class="fa-solid fa-minus"></i></button>
+                    <input type="range" id="zoomSlider" min="10" max="300" step="5" value="100" class="w-16 sm:w-20 accent-blue-500 cursor-pointer hidden md:block" title="拖曳調整顯示比率" />
+                    <span id="zoomLabel" class="text-[11px] font-mono text-slate-200 min-w-[36px] text-center">100%</span>
+                    <button id="zoomInBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700" title="放大"><i class="fa-solid fa-plus"></i></button>
+                    <button id="fitPageBtn" class="px-1.5 py-0.5 rounded text-[11px] text-slate-300 hover:text-white hover:bg-slate-700 border-l border-slate-700/80 ml-0.5 flex items-center gap-0.5" title="調整到整頁完整顯示比率">
+                        <i class="fa-solid fa-expand"></i><span class="hidden sm:inline">全頁</span>
                     </button>
                 </div>
+                <div class="relative inline-block" id="exportMenuWrap">
+                    <button id="exportMenuBtn" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold rounded-md transition flex items-center gap-1 shadow-sm" title="匯出檔案（PDF / Word / PPT）">
+                        <i class="fa-solid fa-download"></i><span class="hidden sm:inline">匯出</span><i class="fa-solid fa-chevron-down text-[9px] opacity-80"></i>
+                    </button>
+                    <div id="exportDropdownMenu" class="hidden absolute right-0 mt-1.5 w-44 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 text-xs">
+                        <button id="exportPdfBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                            <i class="fa-solid fa-file-pdf text-rose-400 w-4 text-center"></i>
+                            <span>匯出 PDF（含壓縮）</span>
+                        </button>
+                        <button id="exportWordBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                            <i class="fa-regular fa-file-word text-sky-400 w-4 text-center"></i>
+                            <span>匯出 Word (.doc)</span>
+                        </button>
+                        <button id="exportPptBtn" class="w-full px-3 py-2 text-left text-slate-100 hover:bg-slate-800 flex items-center gap-2 transition">
+                            <i class="fa-regular fa-file-powerpoint text-orange-400 w-4 text-center"></i>
+                            <span>匯出 PPT (.pptx)</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- 精簡版主題選單（縮小寬度，不佔空間） -->
+                <select id="themeSelect" class="w-[62px] px-1 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[11px] font-medium rounded-md focus:outline-none cursor-pointer" title="切換視窗主題背景">
+                    <option value="dark">🌙 深色</option>
+                    <option value="light">☀️ 淺色</option>
+                    <option value="warm">📜 暖紙</option>
+                    <option value="ocean">🌊 深藍</option>
+                    <option value="sakura">🌸 櫻花</option>
+                    <option value="lavender">💜 薰衣草</option>
+                    <option value="peach">🍑 蜜桃</option>
+                    <option value="sage">🌿 鼠尾草</option>
+                </select>
+                <button id="openHelpBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium rounded-md transition flex items-center gap-1 border border-slate-700" title="開啟使用說明頁">
+                    <i class="fa-solid fa-circle-question text-sky-400"></i><span class="hidden lg:inline">說明</span>
+                </button>
             </div>
-            <select id="themeSelect" class="px-1.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[11px] font-medium rounded-md focus:outline-none cursor-pointer" title="切換視窗主題背景">
-                <option value="dark">🌙 深色夜幕</option>
-                <option value="light">☀️ 柔和淺色</option>
-                <option value="warm">📜 護眼暖紙</option>
-                <option value="ocean">🌊 質感深藍</option>
-                <option value="sakura">🌸 櫻花粉</option>
-                <option value="lavender">💜 薰衣草紫</option>
-                <option value="peach">🍑 蜜桃奶茶</option>
-                <option value="sage">🌿 鼠尾草綠</option>
-            </select>
-            <button id="openHelpBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium rounded-md transition flex items-center gap-1 border border-slate-700" title="開啟使用說明頁">
-                <i class="fa-solid fa-circle-question text-sky-400"></i><span class="hidden xl:inline">使用說明</span>
-            </button>
+        </div>
+        <!-- 第二行：獨立滿寬分頁籤列（永不被兩側按鈕遮擋） -->
+        <div id="tabBar" class="px-2 pt-1 flex items-center gap-1 overflow-x-auto no-scrollbar w-full min-w-0">
+            <!-- 由 JS 動態產生 -->
         </div>
     </div>
 
