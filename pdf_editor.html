@@ -240,12 +240,17 @@
             color: #ffffff !important;
         }
 
-        /* ===== 統一淺色系主題變數與視覺一致性 ===== */
+        /* ===== 統一淺色系主題變數與視覺一致性（高對比、易辨識優先） ===== */
+        body.is-light-theme {
+            background-color: var(--t-bg);
+            color: var(--t-text);
+        }
 
+        /* 物件快捷操作列 */
         body.is-light-theme .obj-action-bar {
             background: var(--t-panel) !important;
             border-color: var(--t-border) !important;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
         }
         body.is-light-theme .obj-action-btn {
             color: var(--t-heading) !important;
@@ -254,27 +259,91 @@
             background: var(--t-chip-bg) !important;
         }
         body.is-light-theme .obj-action-btn.del-btn:hover {
-            background: rgba(239, 68, 68, 0.85) !important;
+            background: #dc2626 !important;
             color: #ffffff !important;
         }
         body.is-light-theme .obj-action-btn.dup-all-btn:hover {
-            background: rgba(16, 185, 129, 0.25) !important;
+            background: #bbf7d0 !important;
+            color: #166534 !important;
         }
         body.is-light-theme .obj-rot-handle {
-            color: #0284c7 !important;
+            color: #0369a1 !important;
         }
         body.is-light-theme .obj-rot-val {
-            color: var(--t-muted) !important;
+            color: var(--t-text) !important;
         }
 
-        body.is-light-theme #exportDropdownMenu {
+        /* 常駐功能列與獨立分頁籤列 */
+        body.is-light-theme #permanentActionRow {
             background-color: var(--t-panel) !important;
             border-color: var(--t-border) !important;
         }
-        body.is-light-theme #exportDropdownMenu button {
+        body.is-light-theme #tabBarOuter,
+        body.is-light-theme #tabBar {
+            background-color: var(--t-canvas) !important;
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #tabBar > div {
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #tabBar > div.bg-slate-900 {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
             color: var(--t-heading) !important;
         }
-        
+        body.is-light-theme #tabBar > div.bg-slate-950 {
+            background-color: transparent !important;
+            border-color: transparent !important;
+            color: var(--t-muted) !important;
+        }
+        body.is-light-theme #tabBar > div.bg-slate-950:hover {
+            background-color: var(--t-chip-bg) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar > button {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBar > button:hover {
+            background-color: var(--t-chip-bg) !important;
+        }
+
+        /* 頂部常駐按鈕群組：高對比配色 */
+        body.is-light-theme #tabBarLeftActions button:not(#openPdfBtn):not(#mergePdfBtn):not(#ocrBtn),
+        body.is-light-theme #tabBarToggleActions button:not(#exportMenuBtn) {
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #tabBarLeftActions button:not(#openPdfBtn):not(#mergePdfBtn):not(#ocrBtn):hover,
+        body.is-light-theme #tabBarToggleActions button:not(#exportMenuBtn):hover {
+            background-color: var(--t-input-bg) !important;
+        }
+        body.is-light-theme #tabBarLeftActions button.active-toggle,
+        body.is-light-theme #tabBarToggleActions button.active-toggle {
+            background-color: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarLeftActions #openPdfBtn {
+            background-color: #2563eb !important;
+            border-color: #1d4ed8 !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarLeftActions #mergePdfBtn {
+            background-color: #334155 !important;
+            border-color: #1e293b !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarLeftActions #ocrBtn {
+            background-color: #7e22ce !important;
+            border-color: #6b21a8 !important;
+            color: #ffffff !important;
+        }
+        body.is-light-theme #tabBarToggleActions #exportMenuBtn {
+            background-color: #4f46e5 !important;
+            border-color: #4338ca !important;
+            color: #ffffff !important;
+        }
         body.is-light-theme #permanentZoomGroup {
             background-color: var(--t-chip-bg) !important;
             border-color: var(--t-border) !important;
@@ -292,42 +361,21 @@
             border-color: var(--t-border) !important;
             color: var(--t-heading) !important;
         }
-        body.is-light-theme #tabBarLeftActions #openPdfBtn {
-            background-color: #2563eb !important;
-            border-color: #2563eb !important;
-            color: #ffffff !important;
+
+        /* 匯出下拉選單 */
+        body.is-light-theme #exportDropdownMenu {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
         }
-        body.is-light-theme #tabBarLeftActions #mergePdfBtn {
-            background-color: #334155 !important;
-            border-color: #334155 !important;
-            color: #ffffff !important;
-        }
-        body.is-light-theme #tabBarLeftActions #ocrBtn {
-            background-color: #7e22ce !important;
-            border-color: #7e22ce !important;
-            color: #ffffff !important;
-        }
-        body.is-light-theme #tabBarToggleActions #exportMenuBtn {
-            background-color: #4f46e5 !important;
-            border-color: #4f46e5 !important;
-            color: #ffffff !important;
+        body.is-light-theme #exportDropdownMenu button {
+            color: var(--t-heading) !important;
         }
         body.is-light-theme #exportDropdownMenu button:hover {
             background-color: var(--t-chip-bg) !important;
         }
-        body.is-light-theme { background-color: var(--t-bg); color: var(--t-text); }
-        body.is-light-theme header {
-            background-color: var(--t-panel) !important;
-            border-color: var(--t-border) !important;
-        }
-        body.is-light-theme header h1 { color: var(--t-heading) !important; }
-        body.is-light-theme header p { color: var(--t-muted) !important; }
-        body.is-light-theme header #themeSelect,
-        body.is-light-theme header #openHelpBtn {
-            background-color: var(--t-input-bg) !important;
-            border-color: var(--t-border) !important;
-            color: var(--t-heading) !important;
-        }
+
+        /* 編輯工具列 */
         body.is-light-theme #editToolbar {
             background-color: var(--t-panel) !important;
             border-color: var(--t-border) !important;
@@ -338,7 +386,7 @@
             border-color: var(--t-border) !important;
         }
         body.is-light-theme #editToolbar button:not(.bg-blue-600) {
-            color: var(--t-text) !important;
+            color: var(--t-heading) !important;
         }
         body.is-light-theme #editToolbar button:not(.bg-blue-600):hover {
             background-color: var(--t-input-bg) !important;
@@ -349,144 +397,335 @@
         body.is-light-theme #editToolbar #drawWidthLabel {
             color: var(--t-heading) !important;
         }
-        body.is-light-theme #permanentActionRow {
-            border-color: var(--t-border) !important;
-        }
-        body.is-light-theme #tabBarOuter,
-        body.is-light-theme #tabBar {
+
+        /* 中央畫布背景 */
+        body.is-light-theme #canvasViewport {
             background-color: var(--t-canvas) !important;
-            border-color: var(--t-border) !important;
         }
-        body.is-light-theme #tabBar > div {
-            color: var(--t-muted) !important;
+
+        /* 使用說明頁（徹底修正內層卡片與文字低對比問題） */
+        body.is-light-theme #helpView {
+            background-color: var(--t-bg) !important;
+            color: var(--t-text) !important;
         }
-        body.is-light-theme #tabBar > div.bg-slate-900 {
-            background-color: var(--t-panel) !important;
-            border-color: var(--t-border) !important;
-            color: var(--t-heading) !important;
+        body.is-light-theme #helpView .bg-gradient-to-br {
+            background: var(--t-banner-bg) !important;
+            border-color: var(--t-accent-border) !important;
         }
-        body.is-light-theme #tabBar > div.bg-slate-950 {
-            background-color: transparent !important;
-            border-color: transparent !important;
+        body.is-light-theme #helpView .text-blue-300,
+        body.is-light-theme #helpView .text-sky-300 {
+            color: var(--t-accent-strong) !important;
         }
-        body.is-light-theme #tabBar > div.bg-slate-950:hover {
+        body.is-light-theme #helpView .text-emerald-300 {
+            color: #047857 !important;
+        }
+        body.is-light-theme #helpView .text-amber-300 {
+            color: #b45309 !important;
+        }
+        body.is-light-theme #helpView .bg-blue-500\/20 {
             background-color: var(--t-chip-bg) !important;
-            color: var(--t-heading) !important;
         }
-        body.is-light-theme #tabBar > button {
-            color: var(--t-heading) !important;
-        }
-        body.is-light-theme #tabBar > button:hover {
-            background-color: var(--t-chip-bg) !important;
-        }
-        body.is-light-theme #canvasViewport { background-color: var(--t-canvas); }
-        body.is-light-theme #helpView { background-color: var(--t-bg); color: var(--t-text); }
         body.is-light-theme #helpView h2,
         body.is-light-theme #helpView h3,
-        body.is-light-theme #emptyView h3 { color: var(--t-heading) !important; }
+        body.is-light-theme #helpView strong,
+        body.is-light-theme #emptyView h3 {
+            color: var(--t-heading) !important;
+        }
         body.is-light-theme #helpView p,
-        body.is-light-theme #emptyView p { color: var(--t-muted) !important; }
+        body.is-light-theme #helpView li,
+        body.is-light-theme #emptyView p {
+            color: var(--t-text) !important;
+        }
         body.is-light-theme #helpView .bg-slate-800\/80,
         body.is-light-theme #emptyView .bg-slate-800\/80 {
             background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        body.is-light-theme #helpView .bg-slate-900\/60 {
+            background-color: var(--t-card-inner) !important;
             border-color: var(--t-border) !important;
         }
         body.is-light-theme #helpView code {
             background-color: var(--t-chip-bg) !important;
             color: var(--t-heading) !important;
+            border: 1px solid var(--t-border);
         }
-        body.is-light-theme #emptyView { background-color: var(--t-bg); color: var(--t-text); }
-        body.is-light-theme #thumbnailSidebar { background-color: var(--t-panel); border-color: var(--t-border); color: var(--t-text); }
-        body.is-light-theme #thumbnailSidebar .border-b { border-color: var(--t-border) !important; }
+        body.is-light-theme #emptyView {
+            background-color: var(--t-bg) !important;
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #emptyView .bg-slate-700,
+        body.is-light-theme #helpView .bg-slate-700 {
+            background-color: var(--t-chip-bg) !important;
+            color: var(--t-heading) !important;
+            border: 1px solid var(--t-border);
+        }
+        body.is-light-theme #emptyView .bg-slate-700:hover,
+        body.is-light-theme #helpView .bg-slate-700:hover {
+            background-color: var(--t-input-bg) !important;
+        }
+
+        /* 左側縮圖側邊欄 */
+        body.is-light-theme #thumbnailSidebar {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #thumbnailSidebar .border-b {
+            border-color: var(--t-border) !important;
+        }
         body.is-light-theme #thumbnailSidebar .text-slate-400,
-        body.is-light-theme #thumbnailSidebar .text-slate-300 { color: var(--t-muted) !important; }
+        body.is-light-theme #thumbnailSidebar .text-slate-300 {
+            color: var(--t-text) !important;
+        }
         body.is-light-theme #thumbnailSidebar .thumb-card {
             background-color: var(--t-input-bg) !important;
             border-color: var(--t-border) !important;
         }
         body.is-light-theme #thumbnailSidebar .thumb-card.border-blue-500 {
-            border-color: #3b82f6 !important;
+            border-color: #2563eb !important;
         }
         body.is-light-theme #thumbnailSidebar #addBlankPageBtn {
             background-color: var(--t-chip-bg) !important;
             color: #047857 !important;
             border: 1px solid var(--t-border);
         }
-        body.is-light-theme #sidebarResizer { background-color: var(--t-border); }
-        body.is-light-theme #propertiesPanel { background-color: var(--t-panel); border-color: var(--t-border); color: var(--t-text); }
-        body.is-light-theme #propertiesPanel h3 { color: var(--t-heading); border-color: var(--t-border); }
+        body.is-light-theme #sidebarResizer {
+            background-color: var(--t-border) !important;
+        }
+
+        /* 右側物件屬性面板 */
+        body.is-light-theme #propertiesPanel {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #propertiesPanel h3 {
+            color: var(--t-heading) !important;
+            border-color: var(--t-border) !important;
+        }
         body.is-light-theme #propertiesPanel label,
         body.is-light-theme #propertiesPanel .text-slate-400,
-        body.is-light-theme #propertiesPanel .text-slate-500 { color: var(--t-muted); }
-        body.is-light-theme #propertiesPanel .text-slate-200 { color: var(--t-heading); }
+        body.is-light-theme #propertiesPanel .text-slate-500 {
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #propertiesPanel .text-slate-200 {
+            color: var(--t-heading) !important;
+        }
         body.is-light-theme #propertiesPanel textarea,
         body.is-light-theme #propertiesPanel select,
         body.is-light-theme #propertiesPanel input[type="number"],
         body.is-light-theme #propertiesPanel input[type="text"] {
-            background-color: var(--t-input-bg);
-            border-color: var(--t-border);
-            color: var(--t-heading);
+            background-color: var(--t-input-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
         }
         body.is-light-theme #propertiesPanel #propBoldBtn:not(.bg-blue-600),
         body.is-light-theme #propertiesPanel #propItalicBtn:not(.bg-blue-600),
         body.is-light-theme #propertiesPanel #propLabelPresets button {
-            background-color: var(--t-chip-bg);
-            border-color: var(--t-border);
-            color: var(--t-heading);
-        }
-        body.is-light-theme #propertiesPanel #propLabelPresets button:hover {
-            filter: brightness(0.95);
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
         }
         body.is-light-theme #propertiesPanel #textOnlyProps,
         body.is-light-theme #propertiesPanel #rectOnlyProps,
         body.is-light-theme #propertiesPanel #labelOnlyProps {
-            border-color: var(--t-border);
+            border-color: var(--t-border) !important;
         }
 
-        /* 淺色主題色票定義 */
+        /* 浮動搜尋框與所有彈窗（淺色主題高對比） */
+        body.is-light-theme #searchBarModal,
+        body.is-light-theme #confirmCloseModal > div,
+        body.is-light-theme #mergeModal > div,
+        body.is-light-theme #signatureModal > div,
+        body.is-light-theme #compressModal > div,
+        body.is-light-theme #ocrModal > div,
+        body.is-light-theme #watermarkModal > div,
+        body.is-light-theme #pageNumberModal > div,
+        body.is-light-theme #passwordModal > div,
+        body.is-light-theme #openPasswordModal > div {
+            background-color: var(--t-panel) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-text) !important;
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+        }
+        body.is-light-theme #searchBarModal .border-t,
+        body.is-light-theme #searchBarModal .border-b,
+        body.is-light-theme #mergeModal .border-t,
+        body.is-light-theme #mergeModal .border-b,
+        body.is-light-theme #signatureModal .border-t,
+        body.is-light-theme #signatureModal .border-b,
+        body.is-light-theme #compressModal .border-t,
+        body.is-light-theme #compressModal .border-b,
+        body.is-light-theme #ocrModal .border-t,
+        body.is-light-theme #ocrModal .border-b,
+        body.is-light-theme #watermarkModal .border-t,
+        body.is-light-theme #watermarkModal .border-b,
+        body.is-light-theme #pageNumberModal .border-t,
+        body.is-light-theme #pageNumberModal .border-b,
+        body.is-light-theme #passwordModal .border-t,
+        body.is-light-theme #passwordModal .border-b {
+            border-color: var(--t-border) !important;
+        }
+        body.is-light-theme #searchBarModal h3,
+        body.is-light-theme #confirmCloseModal h3,
+        body.is-light-theme #mergeModal h3,
+        body.is-light-theme #signatureModal h3,
+        body.is-light-theme #compressModal h3,
+        body.is-light-theme #ocrModal h3,
+        body.is-light-theme #watermarkModal h3,
+        body.is-light-theme #pageNumberModal h3,
+        body.is-light-theme #passwordModal h3,
+        body.is-light-theme #openPasswordModal h3,
+        body.is-light-theme #searchBarModal strong,
+        body.is-light-theme #compressModal strong,
+        body.is-light-theme #watermarkModal .text-white,
+        body.is-light-theme #compressModal .text-white {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #searchBarModal span,
+        body.is-light-theme #searchBarModal label,
+        body.is-light-theme #confirmCloseModal p,
+        body.is-light-theme #mergeModal span,
+        body.is-light-theme #signatureModal span,
+        body.is-light-theme #compressModal p,
+        body.is-light-theme #compressModal span,
+        body.is-light-theme #ocrModal label,
+        body.is-light-theme #ocrModal #ocrStatusText,
+        body.is-light-theme #watermarkModal label,
+        body.is-light-theme #watermarkModal p,
+        body.is-light-theme #pageNumberModal label,
+        body.is-light-theme #passwordModal p,
+        body.is-light-theme #passwordModal label,
+        body.is-light-theme #openPasswordModal p {
+            color: var(--t-text) !important;
+        }
+        body.is-light-theme #searchBarModal input:not([type="color"]),
+        body.is-light-theme #searchBarModal select,
+        body.is-light-theme #mergeModal input[type="number"],
+        body.is-light-theme #compressModal input[type="range"],
+        body.is-light-theme #ocrModal select,
+        body.is-light-theme #ocrModal input,
+        body.is-light-theme #watermarkModal input:not([type="color"]):not([type="range"]),
+        body.is-light-theme #watermarkModal select,
+        body.is-light-theme #pageNumberModal input:not([type="color"]),
+        body.is-light-theme #pageNumberModal select,
+        body.is-light-theme #passwordModal input,
+        body.is-light-theme #openPasswordModal input {
+            background-color: var(--t-input-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #mergeModal label.bg-slate-800,
+        body.is-light-theme #compressModal .compress-preset-btn:not(.border-blue-500),
+        body.is-light-theme #searchBarModal #searchPrevBtn,
+        body.is-light-theme #searchBarModal #searchNextBtn {
+            background-color: var(--t-chip-bg) !important;
+            border-color: var(--t-border) !important;
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #compressModal .compress-preset-btn .font-bold {
+            color: var(--t-heading) !important;
+        }
+        body.is-light-theme #compressModal .compress-preset-btn .text-slate-400 {
+            color: var(--t-muted) !important;
+        }
+        body.is-light-theme #compressModal #compressResultBox {
+            background-color: #dcfce7 !important;
+            border-color: #16a34a !important;
+            color: #14532d !important;
+        }
+        body.is-light-theme #searchBarModal #searchResultsList button:hover {
+            background-color: var(--t-chip-bg) !important;
+        }
+        body.is-light-theme #searchBarModal #searchResultsList span.text-cyan-400 {
+            color: #0369a1 !important;
+            font-weight: 700;
+        }
+        body.is-light-theme #confirmCloseModal button.bg-slate-700,
+        body.is-light-theme #mergeModal button.bg-slate-700,
+        body.is-light-theme #signatureModal button.bg-slate-700,
+        body.is-light-theme #signatureModal button.bg-slate-800,
+        body.is-light-theme #compressModal button.bg-slate-700,
+        body.is-light-theme #ocrModal button.bg-slate-700,
+        body.is-light-theme #watermarkModal button.bg-slate-700,
+        body.is-light-theme #pageNumberModal button.bg-slate-700,
+        body.is-light-theme #passwordModal button.bg-slate-700,
+        body.is-light-theme #openPasswordModal button.bg-slate-700 {
+            background-color: var(--t-chip-bg) !important;
+            color: var(--t-heading) !important;
+            border: 1px solid var(--t-border);
+        }
+        body.is-light-theme #watermarkModal .text-amber-300 {
+            color: #b45309 !important;
+        }
+
+        /* ===== 各主題色票定義（強化文字與背景對比度） ===== */
         body.theme-light {
-            --t-canvas: #e2e8f0; --t-bg: #f1f5f9; --t-panel: #f8fafc; --t-border: #cbd5e1;
-            --t-text: #1e293b; --t-heading: #0f172a; --t-muted: #475569;
+            --t-canvas: #dce4ee; --t-bg: #f1f5f9; --t-panel: #ffffff; --t-card-inner: #f8fafc;
+            --t-border: #cbd5e1; --t-text: #1e293b; --t-heading: #0f172a; --t-muted: #475569;
             --t-input-bg: #ffffff; --t-chip-bg: #e2e8f0;
+            --t-banner-bg: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
+            --t-accent-border: #93c5fd; --t-accent-strong: #1d4ed8;
         }
         body.theme-warm {
-            --t-canvas: #e7e0d2; --t-bg: #f4efe6; --t-panel: #ede6d9; --t-border: #d6cbb8;
-            --t-text: #292524; --t-heading: #1c1917; --t-muted: #57534e;
-            --t-input-bg: #faf6ee; --t-chip-bg: #e5dccb;
+            --t-canvas: #dfd6c5; --t-bg: #f3ede2; --t-panel: #faf6ef; --t-card-inner: #f0e8da;
+            --t-border: #c9bca5; --t-text: #292524; --t-heading: #141210; --t-muted: #57534e;
+            --t-input-bg: #fffdf9; --t-chip-bg: #e6dccb;
+            --t-banner-bg: linear-gradient(135deg, #efe2c9 0%, #e7d8c0 100%);
+            --t-accent-border: #bfa882; --t-accent-strong: #78350f;
         }
         body.theme-sakura {
-            --t-canvas: #f2dde3; --t-bg: #fcf2f5; --t-panel: #f9eaef; --t-border: #e5c6cf;
-            --t-text: #4a2e38; --t-heading: #3b202a; --t-muted: #7c5866;
-            --t-input-bg: #fff9fb; --t-chip-bg: #f1dbe2;
+            --t-canvas: #eed3dc; --t-bg: #fbf0f4; --t-panel: #fff8fa; --t-card-inner: #f6e6ec;
+            --t-border: #d9b1bf; --t-text: #3f1f2b; --t-heading: #261018; --t-muted: #6b4150;
+            --t-input-bg: #ffffff; --t-chip-bg: #f2dce4;
+            --t-banner-bg: linear-gradient(135deg, #fce2ec 0%, #f5d6e6 100%);
+            --t-accent-border: #d98aa8; --t-accent-strong: #9d174d;
         }
         body.theme-lavender {
-            --t-canvas: #e5dff0; --t-bg: #f5f2fa; --t-panel: #eeeaf6; --t-border: #d2c7e5;
-            --t-text: #382e4a; --t-heading: #2a203b; --t-muted: #65577c;
-            --t-input-bg: #fbfaff; --t-chip-bg: #e2d9f0;
+            --t-canvas: #dcd4ec; --t-bg: #f3effa; --t-panel: #faf8fe; --t-card-inner: #ece6f6;
+            --t-border: #bfb2da; --t-text: #2d2240; --t-heading: #1a1228; --t-muted: #554570;
+            --t-input-bg: #ffffff; --t-chip-bg: #e4dcf2;
+            --t-banner-bg: linear-gradient(135deg, #e7dffa 0%, #dfd7f7 100%);
+            --t-accent-border: #a58fd4; --t-accent-strong: #5b21b6;
         }
         body.theme-peach {
-            --t-canvas: #efe0d6; --t-bg: #faf3ee; --t-panel: #f5e9e0; --t-border: #dfc8b8;
-            --t-text: #4a352a; --t-heading: #36241b; --t-muted: #785d4e;
-            --t-input-bg: #fffaf6; --t-chip-bg: #ead7ca;
+            --t-canvas: #ebd7c9; --t-bg: #f9f1eb; --t-panel: #fff9f4; --t-card-inner: #f2e4d9;
+            --t-border: #d4b8a4; --t-text: #3d271c; --t-heading: #24140c; --t-muted: #69493a;
+            --t-input-bg: #ffffff; --t-chip-bg: #eddcd0;
+            --t-banner-bg: linear-gradient(135deg, #fae2cf 0%, #f5d9c6 100%);
+            --t-accent-border: #d49d79; --t-accent-strong: #9a3412;
         }
         body.theme-sage {
-            --t-canvas: #dbe5de; --t-bg: #f0f5f2; --t-panel: #e7efe9; --t-border: #c2d4c8;
-            --t-text: #2a3d31; --t-heading: #1d2e24; --t-muted: #506b59;
-            --t-input-bg: #f8fbf9; --t-chip-bg: #d5e3d9;
+            --t-canvas: #d1dfd5; --t-bg: #edf4ef; --t-panel: #f7fbf8; --t-card-inner: #e2ede5;
+            --t-border: #acc4b3; --t-text: #1f3326; --t-heading: #0f1f15; --t-muted: #3f5c4a;
+            --t-input-bg: #ffffff; --t-chip-bg: #d7e6dc;
+            --t-banner-bg: linear-gradient(135deg, #d7ece0 0%, #cfe5d8 100%);
+            --t-accent-border: #86b094; --t-accent-strong: #166534;
         }
 
-        /* 深藍主題 */
-        body.theme-ocean header,
-        body.theme-ocean #editToolbar { background-color: #0f2942; border-color: #1e4268; }
+        /* 深藍主題（同步涵蓋常駐列、編輯列、彈窗與屬性列） */
+        body.theme-ocean { background-color: #0b1929; color: #f1f5f9; }
+        body.theme-ocean #permanentActionRow,
+        body.theme-ocean #editToolbar { background-color: #0f2942 !important; border-color: #244b75 !important; }
         body.theme-ocean #editToolbar .bg-slate-800,
-        body.theme-ocean #editToolbar .bg-slate-800\/90 { background-color: #153554; border-color: #26517d; }
-        body.theme-ocean #tabBar { background-color: #0a1b2e; border-color: #1e4268; }
-        body.theme-ocean #tabBar > div.bg-slate-900 { background-color: #0f2942; border-color: #1e4268; }
-        body.theme-ocean #canvasViewport { background-color: #1e3a5f; }
-        body.theme-ocean #helpView { background-color: #0c1f35; color: #e2e8f0; }
-        body.theme-ocean #emptyView { background-color: #0c1f35; color: #e2e8f0; }
-        body.theme-ocean #thumbnailSidebar { background-color: #0f2942; border-color: #1e4268; }
-        body.theme-ocean #sidebarResizer { background-color: #1e4268; }
+        body.theme-ocean #editToolbar .bg-slate-800\/90,
+        body.theme-ocean #permanentZoomGroup { background-color: #163757 !important; border-color: #2c5c8a !important; }
+        body.theme-ocean #tabBarOuter,
+        body.theme-ocean #tabBar { background-color: #091828 !important; border-color: #244b75 !important; }
+        body.theme-ocean #tabBar > div.bg-slate-900 { background-color: #0f2942 !important; border-color: #2c5c8a !important; color: #ffffff !important; }
+        body.theme-ocean #tabBar > div.bg-slate-950 { color: #cbd5e1 !important; }
+        body.theme-ocean #canvasViewport { background-color: #18324f !important; }
+        body.theme-ocean #helpView { background-color: #0b1d30 !important; color: #f1f5f9 !important; }
+        body.theme-ocean #helpView p,
+        body.theme-ocean #helpView li { color: #e2e8f0 !important; }
+        body.theme-ocean #emptyView { background-color: #0b1d30 !important; color: #f1f5f9 !important; }
+        body.theme-ocean #thumbnailSidebar,
+        body.theme-ocean #propertiesPanel { background-color: #0f2942 !important; border-color: #244b75 !important; }
+        body.theme-ocean #sidebarResizer { background-color: #244b75 !important; }
+        body.theme-ocean #searchBarModal,
+        body.theme-ocean #exportDropdownMenu { background-color: #0f2942 !important; border-color: #2c5c8a !important; }
     </style>
 </head>
 <body class="flex flex-col select-none">
@@ -694,9 +933,9 @@
                 <!-- 頂部歡迎橫幅 -->
                 <div class="bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/30 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div class="space-y-1.5">
-                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium">純前端本地運算 · 檔案不上傳 · 跨裝置自適應</span>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-medium">純前端本地運算 · 檔案不上傳 · 跨裝置自適應 · 支援離線安裝 (PWA)</span>
                         <h2 class="text-2xl font-bold text-white">繁體中文 PDF 編輯器 · 完整使用說明</h2>
-                        <p class="text-sm text-slate-300 leading-relaxed">所有編輯、合併、壓縮、轉檔與簽名皆於您的瀏覽器本機完成，支援電腦、平板與手機。直接拖曳 PDF 至視窗即可於新分頁開啟。</p>
+                        <p class="text-sm text-slate-300 leading-relaxed">所有編輯、合併、壓縮、密碼保護／移除、搜尋高亮標註、列印與轉檔皆於您的瀏覽器本機完成，支援電腦、平板與手機。直接拖曳 PDF 至視窗即可於新分頁開啟。</p>
                     </div>
                     <div class="flex flex-wrap gap-2 shrink-0">
                         <button id="helpOpenPdfBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition flex items-center gap-2 shadow">
@@ -711,119 +950,146 @@
                 <!-- 介面配置導覽 -->
                 <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 space-y-3">
                     <h3 class="font-bold text-base text-white flex items-center gap-2">
-                        <i class="fa-solid fa-window-maximize text-sky-400"></i>一、全版面介面配置與面板收合
+                        <i class="fa-solid fa-window-maximize text-sky-400"></i>一、全版面介面配置與常駐按鈕導覽
                     </h3>
-                    <div class="grid sm:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-slate-300 leading-relaxed">
                         <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
-                            <div class="font-bold text-sky-300"><i class="fa-solid fa-table-columns mr-1.5"></i>左上「預覽列」</div>
-                            <p>預設收合以保留最大 PDF 閱讀視野。點擊分頁列最左側的「預覽列」按鈕即可展開縮圖側欄，電腦版可拖曳分隔線調整預覽寬度，手機與平板則以側滑抽屜開啟。</p>
+                            <div class="font-bold text-sky-300"><i class="fa-solid fa-table-columns mr-1.5"></i>左上常駐功能列</div>
+                            <p>依序常駐 <strong>預覽列</strong>（展開／收合左側頁面縮圖）、<strong>開啟 PDF</strong>、<strong>合併 PDF</strong>、<strong>OCR 辨識</strong> 與 <strong>密碼</strong>（加密保護／匯出移除密碼）。</p>
                         </div>
                         <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
-                            <div class="font-bold text-emerald-300"><i class="fa-solid fa-toolbox mr-1.5"></i>右上「工具列」</div>
-                            <p>常用檔案與檢視功能已<strong>常駐於分頁列左右兩側</strong>（左上：開啟 PDF、合併 PDF、OCR 辨識；右上：縮放拉霸、全頁、匯出、主題、使用說明）。點擊「工具列」則可展開／收合上方的編輯工具列（選取、文字、圖片、畫筆、簽名、遮罩、標籤、浮水印、頁碼、復原／重做、旋轉）。</p>
+                            <div class="font-bold text-emerald-300"><i class="fa-solid fa-toolbox mr-1.5"></i>右上常駐功能列</div>
+                            <p>依序常駐 <strong>屬性</strong>、<strong>工具列</strong>、<strong>縮放滑桿與全頁</strong>、<strong>搜尋</strong>、<strong>列印</strong>、<strong>匯出</strong>（PDF／Word／PPT）、精簡 <strong>主題</strong> 選單與 <strong>說明</strong>。</p>
                         </div>
                         <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
-                            <div class="font-bold text-amber-300"><i class="fa-solid fa-sliders mr-1.5"></i>右上「屬性」</div>
-                            <p>點擊畫面上任意插入的物件後，展開「屬性」面板即可精細調整文字內容、字型、字級、顏色、粗斜體、底色、標籤樣式、遮罩透明度與旋轉角度。</p>
+                            <div class="font-bold text-indigo-300"><i class="fa-solid fa-folder-tree mr-1.5"></i>獨立滿寬分頁籤列</div>
+                            <p>分頁籤獨佔第二行完整寬度，永不被左右常駐按鈕擠壓遮蔽；支援多檔平行編輯、點擊「<strong>+</strong>」新建空白文件。</p>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3.5 space-y-1">
+                            <div class="font-bold text-amber-300"><i class="fa-solid fa-sliders mr-1.5"></i>可收合編輯列與側欄</div>
+                            <p>點擊「工具列」可展開／收合標註、浮水印、頁碼、復原重做與頁面旋轉；電腦版可拖曳左側分隔線調整縮圖寬度，手機與平板則以側滑抽屜顯示。</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- 功能詳解卡片群組 -->
                 <div class="grid md:grid-cols-2 gap-4">
-                    <!-- 多分頁與防誤關 -->
+                    <!-- 二、多分頁與防誤關 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
                             <i class="fa-solid fa-folder-tree text-blue-400"></i>二、多分頁管理與未存檔防誤關
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li>支援一次拖曳多個 <code class="bg-slate-900 px-1 rounded">.pdf</code> 檔案至視窗，或點擊分頁列右側「<code class="bg-slate-900 px-1 rounded">+</code>」新建空白文件，所有檔案獨立分頁互不覆蓋。</li>
-                            <li>檔案進行任何修改（編輯物件、增刪/旋轉頁面、浮水印等）後，分頁標題旁會顯示橘色圓點（<span class="text-amber-400 font-bold">●</span>）。</li>
-                            <li>關閉未匯出修改的分頁時會跳出確認視窗；關閉瀏覽器分頁、重新整理或關閉 PWA 程式視窗時，系統亦會自動檢查並提醒避免遺失修改。</li>
+                            <li>支援一次拖曳多個 <code class="bg-slate-900 px-1 rounded">.pdf</code> 檔案至視窗，或點擊常駐「開啟 PDF」／分頁列「<code class="bg-slate-900 px-1 rounded">+</code>」新建空白文件，各分頁獨立編輯互不覆蓋。</li>
+                            <li>檔案有任何修改（新增／移動標註、增刪或旋轉頁面、浮水印、頁碼等）時，分頁標題旁會出現橘色圓點（<span class="text-amber-400 font-bold">●</span>）。</li>
+                            <li>關閉未匯出修改的分頁時會跳出確認視窗（可選匯出 PDF、放棄修改或取消）；關閉瀏覽器視窗或重新整理時亦會自動提醒避免遺失修改。</li>
                         </ul>
                     </div>
 
-                    <!-- 頁面管理與合併 -->
+                    <!-- 三、頁面管理、合併 PDF 與旋轉 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
                             <i class="fa-solid fa-object-group text-amber-400"></i>三、頁面管理、合併 PDF 與旋轉
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li><strong>縮圖排序與管理</strong>：在左側預覽列可按住拖曳調整頁面順序，或直接點擊縮圖下方的複製／刪除按鈕；頂部可點「+ 空白頁」在目前頁後插入空白頁。</li>
-                            <li><strong>合併 PDF</strong>：直接點擊分頁列左上角常駐的「合併 PDF」按鈕，可選擇附加在文件末尾、目前頁前／後、最前面（第 1 頁前），或自訂插入到指定頁碼之後。</li>
-                            <li><strong>頁面旋轉</strong>：支援單頁「左轉 90°」「右轉 90°」「180° 上下翻轉」，以及一鍵「全部右轉」。</li>
+                            <li><strong>縮圖排序與管理</strong>：展開左上「預覽列」後，可按住縮圖上下拖曳調整順序，點擊縮圖下方按鈕可複製或刪除頁面，頂部「+ 空白頁」可於目前頁後插入空白頁。</li>
+                            <li><strong>合併 PDF</strong>：點擊左上常駐「合併 PDF」選擇檔案後，可指定附加在文件末尾、目前頁前／後、最前面（第 1 頁前），或自訂從第幾頁之後插入。</li>
+                            <li><strong>頁面旋轉</strong>：展開「工具列」後提供單頁「左轉 90°」「右轉 90°」「180° 上下翻轉」，以及一鍵「全部右轉」。</li>
                         </ul>
                     </div>
 
-                    <!-- 插入物件與快捷操作列 -->
+                    <!-- 四、搜尋文件、高亮顯示與轉為標註物件 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-pen-ruler text-pink-400"></i>四、標註工具與物件快捷操作列
+                            <i class="fa-solid fa-magnifying-glass text-cyan-400"></i>四、搜尋文件、即時高亮與轉為標註物件
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li><strong>多元標註</strong>：提供文字方塊（含思源黑體、微軟正黑體、標楷體、新細明體、思源宋體等）、插入圖片、手繪畫筆、矩形遮罩／螢光筆，以及「已審核、機密、急件、正本、副本」等預設樣式標籤。</li>
-                            <li><strong>無級旋轉</strong>：選取任一物件後，上方快捷列提供旋轉拖曳鈕，按住拖曳即可進行 <code class="bg-slate-900 px-1 rounded">0°–359°</code> 任意角度無級旋轉並即時顯示角度。</li>
-                            <li><strong>複製到每一頁</strong>：快捷列除了「複製物件（目前頁面）」外，還有「複製到每一頁相同相對位置」按鈕，適合批次蓋章或加標記。</li>
-                            <li><strong>調整大小與刪除</strong>：拖曳物件右下角藍點可縮放尺寸，點擊快捷列垃圾桶或按 <code class="bg-slate-900 px-1 rounded">Delete</code> 鍵即可刪除。</li>
+                            <li>點擊右上常駐「<strong>搜尋</strong>」或按 <code class="bg-slate-900 px-1 rounded">Ctrl+F</code>，可跨所有頁面搜尋 PDF 原文及已插入的文字／標籤標註。</li>
+                            <li>搜尋結果會於畫布上<strong>即時高亮框選</strong>（目前選取筆以橘框加強顯示，其餘為黃框），支援上下筆按鈕、<code class="bg-slate-900 px-1 rounded">Enter</code>／<code class="bg-slate-900 px-1 rounded">Shift+Enter</code> 快速跳轉與點擊清單定位。</li>
+                            <li><strong>一鍵轉為標註物件</strong>：可在搜尋視窗選擇 <strong>螢光筆高亮</strong>、<strong>遮罩蓋掉</strong>、<strong>外框標註</strong> 或 <strong>用筆圈選（手繪圈選圖樣）</strong> 與自訂顏色，點擊「標註目前這筆」或「標註全部結果」即可轉成可移動、縮放與刪除的正式物件（支援 <code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原）。</li>
                         </ul>
                     </div>
 
-                    <!-- 手寫簽名板 -->
+                    <!-- 五、密碼保護、開啟解密與移除密碼 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-signature text-indigo-400"></i>五、手寫簽名板與常用簽名庫
+                            <i class="fa-solid fa-lock text-amber-400"></i>五、密碼保護、開啟解密與匯出移除密碼
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li>支援滑鼠、觸控螢幕或觸控筆書寫，可切換黑色、藍色與紅色墨水筆色。</li>
-                            <li>點擊「儲存簽名」可將簽名保留於瀏覽器本機（最多儲存 <strong>9 組</strong>），下次開啟簽名板點一下縮圖即可直接插入，不需每次重簽。</li>
+                            <li><strong>開啟加密 PDF</strong>：拖曳或開啟受密碼保護的檔案時，會自動跳出密碼輸入視窗，輸入正確密碼解密後即可正常瀏覽、搜尋與編輯。</li>
+                            <li><strong>匯出移除密碼</strong>：點擊左上「OCR 辨識」旁的常駐「<strong>密碼</strong>」按鈕，選擇「移除密碼並匯出」即可輸出為無密碼的 <code class="bg-slate-900 px-1 rounded">*_unlocked.pdf</code>。</li>
+                            <li><strong>設定密碼保護</strong>：在同一個視窗輸入兩次開啟密碼並點「加密匯出 PDF」，即可輸出受密碼保護的 <code class="bg-slate-900 px-1 rounded">*_protected.pdf</code>（加密功能需於有網路載入加密元件時使用）。</li>
                         </ul>
                     </div>
 
-                    <!-- 浮水印與頁碼 -->
+                    <!-- 六、標註工具、10 種標籤樣式與快捷操作列 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-droplet text-sky-400"></i>六、浮水印管理與批次頁碼
+                            <i class="fa-solid fa-pen-ruler text-pink-400"></i>六、標註工具、10 種標籤樣式與快捷操作列
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>多元標註</strong>：提供文字方塊（思源黑體、微軟正黑體、標楷體、新細明體、思源宋體等）、插入圖片、手繪畫筆、矩形遮罩／螢光筆。</li>
+                            <li><strong>10 種標籤圖樣</strong>：內建「膠囊圓角、矩形印章框、雙線方章框、圓形印章框、便利貼、虛線提示框、手繪紅筆圈選、緞帶橫幅、粗底線重點、星號徽章」，並可一鍵套用「已審核、機密、急件、正本、副本、核准、待補件、作廢」常用詞。</li>
+                            <li><strong>物件快捷操作列</strong>：選取任一物件後，上方浮動列提供 <strong>0°–359° 無級拖曳旋轉</strong>、<strong>複製物件（目前頁面）</strong>、<strong>複製到每一頁相同相對位置</strong> 與刪除按鈕；右下角藍點可拖曳縮放尺寸。</li>
+                        </ul>
+                    </div>
+
+                    <!-- 七、手寫簽名板與常用簽名庫 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-signature text-indigo-400"></i>七、手寫簽名板與常用簽名庫
+                        </h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li>支援滑鼠、觸控螢幕與觸控筆書寫，可切換黑色、藍色與紅色墨水筆色，並可隨時清除重簽。</li>
+                            <li>點擊「儲存簽名」可將簽名保存於瀏覽器本機（最多儲存 <strong>9 組</strong>），下次開啟簽名板點選縮圖即可直接插入，無需每次重簽。</li>
+                        </ul>
+                    </div>
+
+                    <!-- 八、浮水印管理與批次頁碼 -->
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-droplet text-sky-400"></i>八、浮水印管理與批次頁碼
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
                             <li><strong>添加新浮水印</strong>：支援「平鋪滿版（防盜印）」與「置中單一大型」，可自訂文字、大小、不透明度、角度與顏色，並套用至目前頁面或全部頁面。</li>
-                            <li><strong>淡色浮水印漂白去除</strong>：針對掃描檔或淺色背景浮水印，可調整亮度閾值將淺色浮水印洗白為純白底色並保留深色內文，亦可隨時「還原原圖」。</li>
-                            <li><strong>批次頁碼</strong>：支援「第 1 頁，共 N 頁」、「1 / N」、「第 1 頁」、「1」四種格式，可設定頁首／頁尾左中右共 6 種位置與起始頁碼。</li>
+                            <li><strong>淡色浮水印漂白去除</strong>：針對掃描檔或淡色背景浮水印，調整亮度閾值即可將淺色像素洗白為純白底色並保留深色內文，亦可隨時點擊「還原原圖」。</li>
+                            <li><strong>批次頁碼</strong>：支援「第 1 頁，共 N 頁」、「1 / N」、「第 1 頁」、「1」四種格式，可設定頁首／頁尾左中右共 6 種位置、起始頁碼、字級與顏色。</li>
                         </ul>
                     </div>
 
-                    <!-- 雙引擎 OCR -->
+                    <!-- 九、雙引擎 OCR 文字辨識 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>七、雙引擎 OCR 文字辨識（預設繁中）
+                            <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>九、雙引擎 OCR 文字辨識（預設繁中）
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li><strong>Gemini Vision AI（推薦）</strong>：輸入免費 API Key（僅存於本機）即可啟用，辨識表格與繁體中文精準度高，並內建多組免費模型自動備援機制。</li>
-                            <li><strong>Tesseract.js v5（完全離線）</strong>：無須 API Key 即可於瀏覽器本地辨識。</li>
-                            <li><strong>彈性範圍與匯出</strong>：支援辨識「目前頁面」「指定頁碼（例：<code class="bg-slate-900 px-1 rounded">1,3</code> 或 <code class="bg-slate-900 px-1 rounded">2-4</code>）」或「全部頁面」，完成後可一鍵匯出為 TXT 或可編輯的 Word（<code class="bg-slate-900 px-1 rounded">.doc</code>）。</li>
+                            <li><strong>Gemini Vision AI（推薦）</strong>：輸入免費 API Key（僅存於本機）即可啟用，辨識表格與繁體中文精準度高，內建多組免費模型自動備援機制。</li>
+                            <li><strong>Tesseract.js v5（離線引擎）</strong>：無須 API Key 即可於瀏覽器本地辨識。</li>
+                            <li><strong>彈性範圍與匯出</strong>：支援辨識「目前頁面」「指定頁碼（例：<code class="bg-slate-900 px-1 rounded">1,3</code> 或 <code class="bg-slate-900 px-1 rounded">2-4</code>）」或「全部頁面」，完成後可匯出 TXT 或可編輯的 Word（<code class="bg-slate-900 px-1 rounded">.doc</code>）。</li>
                         </ul>
                     </div>
 
-                    <!-- 整合匯出與壓縮 -->
+                    <!-- 十、匯出、壓縮與列印 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-download text-emerald-400"></i>八、整合「匯出」功能（PDF / Word / PPT）
+                            <i class="fa-solid fa-download text-emerald-400"></i>十、整合「匯出」、壓縮與直接列印
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li><strong>匯出 PDF（含壓縮）</strong>：提供極致壓縮（LINE/Email, 96 DPI）、螢幕閱讀（120 DPI）、辦公列印（150 DPI）與高畫質無損保留四種模式，可選灰階輸出並即時顯示省下的空間比例。</li>
-                            <li><strong>匯出 Word（.doc）</strong>：將包含所有標註、簽名與浮水印的頁面合成並自動分頁排版，直接以 Word 或 LibreOffice 開啟。</li>
-                            <li><strong>匯出 PPT（.pptx）</strong>：自動依據 PDF 頁面寬高比建立直式或橫式投影片，每頁轉為一張滿版投影片方便簡報使用。</li>
+                            <li><strong>匯出 PDF（含壓縮）</strong>：提供極致壓縮（LINE／Email, 96 DPI）、螢幕閱讀（120 DPI）、辦公列印（150 DPI）與高畫質無損保留四種模式，可選灰階輸出並即時顯示省下的空間比例。</li>
+                            <li><strong>匯出 Word（.doc）與 PPT（.pptx）</strong>：自動合成所有標註、簽名、標籤、浮水印與頁碼；PPT 匯出遇直式與橫式混排頁面會自動等比例置中不變形。</li>
+                            <li><strong>直接列印</strong>：點擊右上常駐「<strong>列印</strong>」按鈕，系統會將所有頁面與標註合成後呼叫瀏覽器原生列印視窗，支援選擇印表機、雙面列印或另存 PDF。</li>
                         </ul>
                     </div>
 
-                    <!-- 跨裝置操作與快捷鍵 -->
+                    <!-- 十一、主題配色、跨裝置操作與快捷鍵 -->
                     <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 space-y-2">
                         <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                            <i class="fa-solid fa-mobile-screen-button text-rose-400"></i>九、跨裝置高解析、觸控換頁與快捷鍵
+                            <i class="fa-solid fa-palette text-rose-400"></i>十一、8 套高對比主題、跨裝置操作與快捷鍵
                         </h3>
                         <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
-                            <li><strong>HiDPI 高解析渲染</strong>：依據手機、平板或電腦螢幕的像素密度自動超取樣渲染，文字清晰不模糊。</li>
-                            <li><strong>滾輪與觸控換頁</strong>：電腦端滾動至頁底／頁頂繼續滾輪即可換頁；手機與平板於頁頂下滑、頁底上滑即可切換上下頁（畫筆模式下自動停用避免誤觸）。</li>
-                            <li><strong>鍵盤快捷鍵</strong>：<code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原、<code class="bg-slate-900 px-1 rounded">Ctrl+Y</code> 重做、<code class="bg-slate-900 px-1 rounded">PageUp / PageDown</code> 翻頁、<code class="bg-slate-900 px-1 rounded">Delete</code> 刪除選取物件。</li>
+                            <li><strong>8 套主題切換</strong>：右上精簡主題選單提供「深色、淺色、暖紙、深藍、櫻花、薰衣草、蜜桃、鼠尾草」，均已針對所有面板、說明頁、搜尋視窗與彈窗最佳化字型對比度。</li>
+                            <li><strong>HiDPI 高解析與翻頁</strong>：依螢幕像素密度自動超取樣渲染；電腦端滾輪至頁底／頁頂可自動換頁，手機與平板支援上下滑動換頁（畫筆模式自動停用避免誤觸）。</li>
+                            <li><strong>鍵盤快捷鍵</strong>：<code class="bg-slate-900 px-1 rounded">Ctrl+F</code> 搜尋、<code class="bg-slate-900 px-1 rounded">Ctrl+Z</code> 復原、<code class="bg-slate-900 px-1 rounded">Ctrl+Y</code> 重做、<code class="bg-slate-900 px-1 rounded">PageUp / PageDown</code> 翻頁、<code class="bg-slate-900 px-1 rounded">Delete</code> 刪除選取物件。</li>
                         </ul>
                     </div>
                 </div>
